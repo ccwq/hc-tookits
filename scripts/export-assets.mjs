@@ -394,7 +394,6 @@ async function main() {
   if (cli.mode === 'templates' || cli.mode === 'all') {
     const detected = detectTemplateTarget(process.env, home);
     const targetDir = cli.target ? path.resolve(cli.target) : detected.dir;
-    if (cli.target) cliState.targetOverride = true;
     const { items, error } = collectTemplateSources(cliState.only);
     const section = {
       kind: 'templates', target: targetDir,
@@ -414,7 +413,6 @@ async function main() {
   if (cli.mode === 'app' || cli.mode === 'all') {
     const detected = detectAppTarget(home);
     const targetDir = cli.target ? path.resolve(cli.target) : detected.dir;
-    if (cli.target) cliState.targetOverride = true;
     const { items, error } = collectAppSources(cliState.only);
     const section = {
       kind: 'app', target: targetDir,
