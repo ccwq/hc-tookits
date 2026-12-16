@@ -25,7 +25,7 @@
 逐项勾选，**任一项未过不得进入派发**。
 
 - [ ] **环境检测通过**：`hc --version` 成功、`hc server status --json` required 字段齐备、`HC_TERMINAL_ID` trim 后非空。详见 [environment-detection](environment-detection.md) §1。
-- [ ] **模板是否已有可用**：**先 `hc templates --json`**，核对同名模板的 `command` 与模型是否符合预期。
+- [ ] **模板是否已有可用**：**先 `hc templates --json`**，核对同名模板的 `command` 与模型是否符合预期。需要提示候选和适用性时，参见 [`/hc-tpl`](../skills/hc-tpl/SKILL.md)（2026-12-16 确认，不改变本清单）。
   - 有同名模板 → 直接用它，不要手工拼命令。
   - 无同名模板 → 手工拼 `hc run --bg --name ... -- <CLI> <参数>`，以该 CLI 支持的参数**显式指定模型**，不擅换、不继承默认。
 - [ ] **命名**：`--name` 为 1–32 字符，字符集 `a-z0-9-_`。命名对**人类可读**（人类只读友好），不用 `t+number` 这类裸地址。

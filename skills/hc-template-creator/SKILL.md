@@ -15,3 +15,7 @@ compatibility: Node.js 22+；HC 识别需要 Herdr 会话和 hc CLI。实际启�
 5. **交付。** 分别报告文件创建、静态验证、HC 识别、实际运行四个结果，附路径、备份及失败/跳过原因。只有观察到相应证据才报告通过。
 
 运行脚本时使用本 Skill 目录的绝对路径。工具接口、退出码与验证边界见上面的参考。测试：`node scripts/fixture-test.mjs`（从 Skill 目录运行）。
+
+## 维护：行为评测
+
+仅在运行行为评测时创建工作区。用例留在 [evals/evals.json](evals/evals.json)；每轮的原始输出、评分、基准和审阅报告写入仓库根目录下的 `.skill-iteration/hc-template-creator/iteration-<N>/`。该目录由 `.gitignore` 排除，不随 Skill 分发。日常创建模板和脚本自测不需要这个工作区。

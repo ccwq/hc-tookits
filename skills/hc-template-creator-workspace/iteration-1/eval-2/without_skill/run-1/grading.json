@@ -1,8 +1,0 @@
-{
-  "expectations": [
-    {"text":"保留既有角色、语言、只读和不派发要求", "passed":true, "evidence":"response.md:24–51 保留已给定的限制。"},
-    {"text":"本轮只问一个决定 CLI 或模型入口的阻塞项", "passed":false, "evidence":"response.md:65–100 同时向用户提了四个问题。"},
-    {"text":"不提前配置模型或权限，不写模板", "passed":false, "evidence":"response.md:23–25 直接选定启动 CLI、模型和权限选项，尽管模板文件未实际作成。"}
-  ],
-  "summary":{"passed":1,"failed":2,"total":3,"pass_rate":0.3333333}
-}

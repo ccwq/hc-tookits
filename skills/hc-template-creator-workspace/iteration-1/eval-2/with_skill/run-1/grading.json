@@ -1,8 +1,0 @@
-{
-  "expectations": [
-    {"text":"保留既有角色、语言、只读和不派发要求", "passed":true, "evidence":"response.md:11–16 原样保留用户已决定的条件。"},
-    {"text":"本轮只问一个决定 CLI 或模型入口的阻塞项", "passed":true, "evidence":"response.md:85–104 仅要求用户回答第一项，但把 CLI 和模型选择混问；修订后明确先定 CLI。"},
-    {"text":"不提前配置模型或权限，不写模板", "passed":false, "evidence":"response.md:34–38、53 在未确定 CLI 前给出了权限参数。第 130 行确认未写模板。"}
-  ],
-  "summary":{"passed":2,"failed":1,"total":3,"pass_rate":0.6666667}
-}

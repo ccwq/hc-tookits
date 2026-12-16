@@ -1,8 +1,13 @@
 {
   "skills": {
     "hc-template-creator": {
-      "computedHash": "7210a03a83e14a06d65324fc29dd44ee3bebd36a1502fcb40c013e36bd94a914",
+      "computedHash": "e46ce17542ce9240f296622417cae614a6e29176d8cd7ed10298b5cdc818373c",
       "source": "./skills/hc-template-creator",
+      "sourceType": "local"
+    },
+    "hc-tpl": {
+      "computedHash": "e8521ee1a311d86ad0bb98dd63589401eafde4e2ade5533af012280d1d01bdaa",
+      "source": "./skills/hc-tpl",
       "sourceType": "local"
     }
   },
