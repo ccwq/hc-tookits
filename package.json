@@ -1,0 +1,7 @@
+{
+  "name": "hc-tookits",
+  "private": true,
+  "scripts": {
+    "sync-templete": "node scripts/sync-templete.mjs"
+  }
+}
