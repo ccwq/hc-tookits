@@ -87,6 +87,30 @@ Node 的 `fs.lstatSync(p).isSymbolicLink()` 对 Windows junction 返回 **true**
 ### 4.5 junction 指向的旧目录被删后，链接会变成悬空
 重建 junction 前必须先删旧链接（`Remove-Item` 只删链接不删目标，但目标目录消失后 `Test-Path` 对链接的行为会变），否则 `New-Item -ItemType Junction` 会因路径已存在而失败。
 
+### 4.6 ⚠️ 删 junction 绝不能用 `rm` / `Remove-Item -Recurse`
+对 junction 使用递归删除会**穿透删掉真源内容**。必须用 `cmd /c rmdir <junction>`（只删链接本身）。
+本次重建时用的是 `Remove-Item -LiteralPath <link> -Force`（**不带 `-Recurse`**）—— 删的是链接本身，安全。带 `-Recurse` 就会出事。
+
+### 4.7 `validate-all` 会把 `skills/` 下每个子目录都当 skill
+评测工作区 `skills/hc-template-creator-workspace/` 没有 SKILL.md、也不需要四个分发 junction。旧判定把它当 skill，产生 5 条误报 FAIL（1 条「缺少 SKILL.md」+ 4 条「分发 junction 缺失」）。
+**修法**：以「有 SKILL.md」判定 skill，`*-workspace` 后缀排除；且 `checkSkills()` 与 `checkJunctions()` **必须共用同一份名单来源**，否则两处判定会漂移。
+
+### 4.8 `git commit` 提交信息可能与实际内容不符
+用 `commit_plan.mjs` 执行时，若某文件在**写计划之后、提交之前**被并行改动，它可能已被上一次提交带入，导致本次提交的实际内容少于计划。
+**对策**：每次提交后核对 `git show --stat <sha>` 的文件清单与计划是否一致，不一致就 `git commit --amend` 修正提交信息。
+
+### 4.9 Node 24 的 `parseArgs` 行为变化
+`util.parseArgs` 的 `allowPositionalItems` 在 Node 24 已失效，`strict: true` 会**直接拒绝位置参数**。
+**对策**：`strict: false` + `tokens: true` 自行收集 positional 并做严格校验（未知选项仍拒绝）。
+
+### 4.10 Windows 8.3 短路径会让路径穿越检查误报
+`%TEMP%` 实际是 `C:\Users\ADMINI~1\AppData\Local\Temp`（8.3 短名），与 `os.homedir()` 返回的长路径字符串比较，会误判为路径穿越。
+**对策**：逐级向上找存在的祖先做 `realpathSync.native` 归一化后再比较，且要覆盖「目标不存在」「嵌套目录不存在」两种场景。
+
+### 4.11 `readline` 询问若不 await，Promise 对象恒为 truthy
+`decideOverwrite` 里若把 `rl.question()` 的 Promise 直接放进 `if` 判断，**Promise 永远为真**——TTY 场景会跳过询问直接覆盖，破坏「逐文件确认」这条硬要求。
+**对策**：改为 `async`/`await`；`y`/`yes` → 覆盖，其余 → 跳过。
+
 ---
 
 ## 5. 备份处置

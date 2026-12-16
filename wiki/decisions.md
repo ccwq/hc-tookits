@@ -36,6 +36,8 @@
 | 2026-12-16 | **漂移副本合并以 `skills/` 为准**（`.agents/` 侧为严格旧版，整体移出仓库备份） | 四条独立证据：mtime、Claude Code file-history 快照逐字节相同、transcript 记录 10:10 三次 Edit 未同步、**测试交叉验证两版互斥**（旧断言跑新脚本 3 条全败，反向 4 条全败）⇒ 不可合并，只能二选一；`skills/` 是超集（6 用例 vs 5，多 `coreSh` 诊断） | `skills/hc-template-creator/`；`.agents/` `.claude/` `.qoder/` `.trae/` 四个 junction 全部重建指向 `skills/`；`skills-lock.json` 的 `computedHash` 更新为 `7210a03a…` |
 | 2026-12-16 | **四个分发目录整体入 `.gitignore`**，改由 `validate-all` 校验其存在性与指向 | 实测 `git status -uall` 会**跟随 Windows junction 展开**（`.claude/skills/…` 展开成 21 个独立文件），同一内容会重复入库三次 | `.gitignore`；`scripts/validate-all.mjs` |
 | 2026-12-16 | **新增 `.gitattributes` 固定 `eol=lf`** | 实测 Windows 检出时 git 报「LF will be replaced by CRLF」；换行漂移会让 `skills-lock.json` 的 `computedHash`（按内容字节计算）失配，Windows/Linux 混合协作时尤甚 | `.gitattributes` |
+| 2026-12-16 | **`skills/` 下以「有 SKILL.md」判定 skill**，`*-workspace` 后缀目录（评测工作区）不算 skill、不需分发 junction | 工作区没有 SKILL.md、也不该有四个 junction；旧判定把 `skills/` 下每个子目录都当 skill，产生 5 条误报 FAIL。校验器的 `checkSkills()` 与 `checkJunctions()` 必须共用同一份名单判定，否则两处会漂移 | `scripts/validate-all.mjs` |
+| 2026-12-16 | **`.project-self-memory/` 整体不入库** | 该目录是 project-self-memory skill 的运行时配置与账本（`evidence.jsonl` 空、`memory.md` 仅哨兵），属工具状态而非仓库资产；本仓库的记忆层已由 `wiki/` 承担 | `.gitignore` |
 
 ---
 

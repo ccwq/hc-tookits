@@ -110,6 +110,16 @@ node --test skills/hc-template-creator/tests/environment.test.mjs
 
 - 未预料的错误只给错误类型，不回显参数、路径或配置内容（可能含敏感值）。
 
+#### Node 24 与 Windows 下的三个已知坑（2026-12-16 实测，脚本编写必读）
+
+| 坑 | 现象 | 对策 |
+|---|---|---|
+| **`util.parseArgs` 行为变化** | Node 24 中 `allowPositionalItems` 已失效，`strict: true` 会**直接拒绝位置参数** | 用 `strict: false` + `tokens: true` 自行收集位置参数并做严格校验（未知选项仍拒绝） |
+| **Windows 8.3 短路径误报路径穿越** | `%TEMP%` 实为 `C:\Users\ADMINI~1\...`，与 `os.homedir()` 返回的长路径字符串比较会误判「路径穿越」 | 逐级向上找存在的祖先做 `realpathSync.native` 归一化后再比较；须覆盖「目标不存在」「嵌套目录不存在」两种场景 |
+| **`readline` 询问不 await 则 Promise 恒真** | 把 `rl.question()` 的 Promise 直接放进 `if` 判断会**永远为真**，导致「逐文件覆盖确认」被跳过、直接覆盖 | 改 `async`/`await`；`y`/`yes` → 覆盖，其余 → 跳过 |
+
+> 📌 这三条在 `scripts/export-assets.mjs`（2026-12-16 建库）实现时均真实踩到并已修复，新写脚本直接照此办理。
+
 ### 1.6 分级验证（写 skill 时照抄这套）
 
 | 层 | 证据 |
