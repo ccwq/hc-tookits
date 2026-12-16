@@ -27,6 +27,10 @@ npm-debug.log*
 # <<< Node 运行时 <<<
 
 # >>> 本地临时产物 >>>
+# Skill 行为评测产物；评测用例仍随 Skill 入库。
+/.skill-iteration/
+# Herdr 模板切换备份可能包含本机私有模板。
+/.backup/
 *.bak
 *.tmp
 .DS_Store
