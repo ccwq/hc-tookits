@@ -119,4 +119,6 @@ Node 的 `fs.lstatSync(p).isSymbolicLink()` 对 Windows junction 返回 **true**
 %TEMP%\hc-tookits-backup-agents-skill-20261216\   （21 文件，.agents 侧旧副本）
 ```
 
-**状态：待用户确认后清理。** 合并已验证无信息丢失（严格旧版），确认后可删。
+**2026-12-16 状态：已处置。** 用户确认合并无信息丢失后，已 `Remove-Item -Recurse -Force` 删除，复核目录与 `%TEMP%` 下 `hc-tookits*` 均无残留。
+
+处置依据：旧副本是 `skills/` 的**严格旧版**（18 个文件字节相同，3 个文件为改写前状态），无任何独有内容；其与新版的差异已在 §2 完整记录并留档于本页。
