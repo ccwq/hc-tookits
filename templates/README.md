@@ -31,7 +31,7 @@ command: qoderclicn --permission-mode bypass_permissions
 
 模板目录在 Windows 上是 `%APPDATA%\herdr-core\templates\`（**不是** `hc --skill` 手册写的 `~/.config/herdr-core/templates/`——那是 Linux 路径）。导出前必须先探测两个候选，见 [environment-detection.md](../wiki/environment-detection.md) §4。
 
-导出为**复制**，不建链接；覆盖前逐文件确认。
+复制导出仍可用，覆盖前逐文件确认。若要让系统模板目录直接指向本目录，在仓库根目录运行 `npm run sync-templete` 预览；确认后才用 `npm run sync-templete -- --write` 切换。旧系统目录先备份到仓库的 `.backup/tpl-<日期时间>/`。整目录链接也会暴露此 README，详见[资产规约](../wiki/asset-specs.md#38-整目录链接)。
 
 ## 校验
 

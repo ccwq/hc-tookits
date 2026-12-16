@@ -38,6 +38,20 @@
 | 2026-12-16 | **新增 `.gitattributes` 固定 `eol=lf`** | 实测 Windows 检出时 git 报「LF will be replaced by CRLF」；换行漂移会让 `skills-lock.json` 的 `computedHash`（按内容字节计算）失配，Windows/Linux 混合协作时尤甚 | `.gitattributes` |
 | 2026-12-16 | **`skills/` 下以「有 SKILL.md」判定 skill**，`*-workspace` 后缀目录（评测工作区）不算 skill、不需分发 junction | 工作区没有 SKILL.md、也不该有四个 junction；旧判定把 `skills/` 下每个子目录都当 skill，产生 5 条误报 FAIL。校验器的 `checkSkills()` 与 `checkJunctions()` 必须共用同一份名单判定，否则两处会漂移 | `scripts/validate-all.mjs` |
 | 2026-12-16 | **`.project-self-memory/` 整体不入库** | 该目录是 project-self-memory skill 的运行时配置与账本（`evidence.jsonl` 空、`memory.md` 仅哨兵），属工具状态而非仓库资产；本仓库的记忆层已由 `wiki/` 承担 | `.gitignore` |
+| 2026-12-16 | **`AGENTS.md` 保持薄入口**，细则下沉 wiki 索引（取代本日「`AGENTS.md` 中等厚度（约 150–250 行）」一条） | 入口文件塞满细节会随版本腐化，且与 wiki 重复漂移；只留导航、硬触发规则与收工清单即可 | `AGENTS.md`；`wiki/index.md` |
+| 2026-12-16 | **做项目决策前、给子 Agent 写简报前必读 wiki 索引与相关主题页**；例行小任务按需查 | wiki 保存跨会话经验与依据，可避免重复踩坑；涉及现状仍须复核，例行小任务无需通读 | `AGENTS.md`「开工前」；`wiki/index.md` |
+| 2026-12-16 | **子 Agent 简报只给 wiki / 证据指针，并写明目标、范围、排除项、验收标准**，不粘贴整页 | 粘贴整页既冗长，又让子 Agent 拿到可能已过期的全文；指针 + 验收标准才使结论可核 | `AGENTS.md`「开工前」；`wiki/index.md` |
+| 2026-12-16 | **写回门槛：只收已确认可复用决策、用户纠正、可验证经验**；没有新结论不写，未验证线索留任务交接 | 无门槛的写回会把猜测与噪声固化成「事实」，还会制造无谓 diff | `wiki/index.md` 写回约定 |
+| 2026-12-16 | **关键断言注明日期与适用版本，涉代码注明 `repo@<commit>`**；结论被取代时新增记录、标注旧说并保留原文 | 无版本标注的断言随版本变化无法判真假；直接改写旧文会断掉追溯链 | `wiki/` 各页 |
+| 2026-12-16 | **外部资料与 Agent 报告只引用，不拷贝不改写**；自产探测底稿仍入 `_sources/` | 拷贝件随上游更新而过时并制造漂移源；自产底稿是本仓证据，可长期留存 | `wiki/` 各页；`wiki/_sources/` |
+| 2026-12-16 | **遇相互矛盾、相关版本变化或多页联动时巡检**；参谋模式启用时由主 Agent 委派独立只读复核，查断链、孤页、矛盾与过时断言 | 静态校验查不出语义矛盾与过时断言；独立只读复核可避免执行者自审的偏差 | `wiki/index.md` 参谋模式与巡检 |
+| 2026-12-16 | **`validate-all` 只做静态检查**，语义巡检另行区分；不设固定巡检频率，也不建定时任务 | 脚本能查格式与链接，不能判定结论是否矛盾；固定频率只会制造无谓负担 | `scripts/validate-all.mjs`（本轮不改）；`wiki/index.md` |
+| 2026-12-16 | **`/chief-of-staff` 只由用户显式调用**，是项目参谋模式，不是任务、普通委派或 wiki 写回的必经入口；主 Agent 负责用户沟通、决策访谈与成果验收，子 Agent 以 fresh context 承做边界明确的任务，可复用结论回写共享 wiki | 参谋能力按需开启而非默认全流程；用户沟通与决策访谈留在主 Agent，才不丢上下文 | `AGENTS.md`「参谋模式」；`wiki/index.md` 参谋模式与巡检 |
+| 2026-12-16 | **Pi 的项目默认模板用 `pi --perm yolo` 启动**，定位为通用执行 Agent | 用户选择在授权范围内连续执行，不为每次工具调用停下；这是项目模板的选择，不是 Pi 内置默认设置 | `templates/pi.md`；[资产规约 §3.7](asset-specs.md#37-pi-默认模板) |
+| 2026-12-16 | **`hc-template-creator` 的行为评测产物放在仓库根目录的 `.skill-iteration/`，默认不入 Git**；移除旧评测目录，不迁移 | 用例是可复用资产，单轮输出不随 Skill 分发。旧记录仍可从 `hc-tookits@fe48385` 追溯；旧 `*-workspace` 条目保留为校验历史 | `.gitignore`；`skills/hc-template-creator/SKILL.md`；`skills/hc-template-creator-workspace/`；[资产规约 §1.1](asset-specs.md#11-目录结构) |
+| 2026-12-16 | **`/hc-tpl` 是派发前的只读提醒，不是派发门禁** | 以 Herdr 识别结果区分仓库资产和运行时可选模板；用简短的选型提示减少歧义，实际派发仍按原 SOP | [hc-tpl](../skills/hc-tpl/SKILL.md)；[派发 SOP §1](orchestration-sop.md#1-派发前检查清单) |
+| 2026-12-16 | **新增 `sync-templete` 整目录链接入口**，仓库仍是真源；默认只预览，切换前备份到仓库 `.backup/tpl-<日期时间>/`，保留 `templates/README.md` | 用目录链接让模板改动直接生效；旧系统内容仅留在被 Git 忽略的备份，不自动导入或清理。复制导出仍独立保留 | `package.json`；`scripts/sync-templete.mjs`；`.gitignore`；[资产规约 §3.8](asset-specs.md#38-整目录链接) |
+| 2026-12-16 | **根 README 面向已有 Herdr、想复用本仓资产的读者**，简述 Core、列 Windows/Linux 常用目录，快速开始只列只读命令 | README 负责介绍和试用导航；写入、维护规则与排障仍由对应文档承载，避免两处维护同一流程 | `README.md`；`AGENTS.md`；`templates/README.md`；`wiki/index.md` |
 
 ---
 
@@ -46,7 +60,7 @@
 后续 agent 需要更新本页时：
 
 1. **在表末追加新行**，日期写实际确认日期，理由写清「为什么现在改」。
-2. 若某条决策被取代，**不删旧行**；在新行理由里写明「取代 2026-12-16 第 N 条」，并把旧行保留供追溯。
+2. 若某条决策被取代，**不删旧行**；在新行理由里写明取代关系（引决策原文，如「取代本日『`AGENTS.md` 中等厚度』一条」），并把旧行保留供追溯。
 3. 「影响的文件 / 目录」列写具体路径，不写「全仓」这类模糊词。
 4. 决策行与正文页分离：具体怎么做的技术细节写进 [命令速查](cli-reference.md) 或 [资产编写规约](asset-specs.md)，本页只留「决定」与「为什么」。
 

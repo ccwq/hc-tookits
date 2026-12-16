@@ -38,6 +38,8 @@ skills/hc-template-creator/
 
 目录名 kebab-case；`references/` `scripts/` `tests/` `fixtures/` `evals/` 为可选子目录，按需建。
 
+2026-12-16 决策：`hc-template-creator` 的 `evals/` 只存评测用例；每轮产物写入仓库根目录下的 `.skill-iteration/`，由 Git 忽略。具体路径见 [Skill 的行为评测说明](../skills/hc-template-creator/SKILL.md#维护行为评测)。
+
 ### 1.2 frontmatter
 
 `SKILL.md` 顶部是 YAML frontmatter，字段：
@@ -182,8 +184,10 @@ cmd /c mklink /J "E:\project\hc-tookits\.trae\skills\<name>"  "E:\project\hc-too
 node E:\project\hc-tookits\scripts\validate-all.mjs
 ```
 
-要点：
-- 目标目录须**先存在**，`mklink /J` 不建目录层级。
+要点（2026-12-16 从 `AGENTS.md` 归并；新增 skill 的验收与提交要求不变）：
+- 写好 `SKILL.md`、`references/`、`scripts/` 与 `tests/` 后，**先跑该 skill 自测，再建分发链接**。新增或修改的测试用例前附中文 GWT 注释。
+- 更新锁文件后，按本页 §5 校验。新增 skill 原规要求「全 PASS」方可提交；若有 `WARN`，虽退出码为 `0`，仍不等于全 PASS。若有新经验，先按 [wiki 写回约定](index.md#写回约定) 回写，再用 `gu`（`git-up`）提交。
+- 真源目录与链接的父目录须**先存在**，`mklink /J` 不建目录层级。
 - 建之前确认目标路径下**没有同名真实目录**——junction 建在真实目录上会失败或造成双份内容。
 - 2026-12-16 实测：`mklink /J` 建的 junction 在 `dir /AL` 下显示为 `<JUNCTION>`，`fsutil reparsepoint query` 报 `Reparse Tag Value : 0xa0000003`（Mount Point）。
 - 删除分发链接用 `cmd /c rmdir <junction>`（对 junction 用 `rm` 会删到真源内容，务必用 `rmdir`）。
@@ -365,7 +369,7 @@ node scripts/export-assets.mjs templates --write
 
 - 默认 dry-run；写入仅发生在 `--write` 模式。
 - 目标目录必须解析后位于预期家目录内（防路径穿越）；源相对路径含 `..` 直接拒绝。
-- 覆盖前备份为 `<原文件名>.bak-<ISO时间戳>`。
+- 覆盖前备份为 `<原文件名>.bak-<ISO时间戳>`。若返回 `identical`，即使传了 `--write` 也不重写、不自动备份。另有备份需求时，须先独立复制并核对哈希（2026-12-16，`qo-infoer.md` 导出实测）。
 - **不执行任何 `hc` 命令，不改源文件，不删目标多余文件**（同步，非镜像删除）。
 - 目标已存在且内容不同时：stdin 是 TTY 则**逐文件询问** y/n；非 TTY 且无 `--yes` 则跳过（`conflict-skipped`）。
 
@@ -398,6 +402,22 @@ node skills/hc-template-creator/scripts/create-template.mjs --config <配置.jso
 
 - 模板正文里禁止混入明文凭据；工具只兜底识别常见写法，**不能代替审阅**。
 - 已有模板或备份可能含敏感值，检查时**不要回显原文或分享文件**。
+
+### 3.7 Pi 默认模板
+
+- [`pi` 模板](../templates/pi.md)的默认启动命令为 `pi --perm yolo`。这是**本项目的 Pi 启动方式**，不是 Pi 内置默认值。
+- 2026-12-16 本机核对：Pi `1.10.0` 的 `--help` 将 `--perm` 列为扩展选项。`pi-permission-modes` `2.7.2` 的 `docs/modes.md` 说明，YOLO 不做权限提示、沙箱隔离或受保护路径拦截。该选项依赖扩展加载；模板正文要求遵守用户授权，但不提供技术隔离。
+- 同日 / `hc 0.1.23`：仓库源文件与本机导出副本内容一致；Herdr 列表识别了 `pi`。**未实际启动 Pi**，不据此断言 Windows 启动或首条消息送达已通过。
+
+### 3.8 整目录链接
+
+2026-12-16 确认：仓库 `templates/` 保留真实文件；需要实时共用这份目录时，从仓库根目录使用 `npm run sync-templete`。这是复制导出之外的独立入口，不改变 §3.5 的复制行为。
+
+- 默认只预览，列出链接方向、拟备份位置、系统独有文件与同名差异；复核目标确为运行中 Core 使用的目录，再加 `-- --write`。Windows 用目录 junction；其他平台用目录符号链接。脚本不调用 `hc` 或启动 Agent。
+- 已有系统实体目录先完整复制到仓库 `.backup/tpl-<UTC 时间戳>/`，核对文件内容及目录结构后才切换。备份不入 Git、不自动清理。系统独有或不同版本仅留在备份，不导入仓库。
+- 切换前在系统侧临时改名原目录；建链失败时尝试改名恢复。已正确指向仓库的链接不再备份；不替换其他链接或悬空链接。遇到保留的暂存目录，先核对路径和内容，再决定是否清理。
+- 整目录链接不排除 `README.md`。2026-12-16 / Windows / `hc 0.1.23` 实测：系统 junction 跨卷指向仓库后，`pi`、`qo-infoer` 仍可识别，`README` 被列为无效模板；未启动任何 Agent。
+- 通过系统路径写入会改到仓库真源；建链后直接编辑仓库 `templates/`，不再向同一链接目录复制导出。
 
 ---
 
@@ -481,10 +501,11 @@ node scripts/export-assets.mjs app --write
 
 ## 5. 资产校验：仓库级 `scripts/validate-all.mjs`
 
-**约定，待落盘。** 2026-12-16 实测 `E:\project\hc-tookits\scripts\` 下已有 `export-assets.mjs` 与 `detect-env.mjs`，
-但 `validate-all.mjs` **尚未落盘**（`templates/README.md` 与 `app/README.md` 已引用它）。
+**早期记录（已过时）**：2026-12-16 初稿记录 `validate-all.mjs` 尚未落盘。
 
-它应做且只做这些事（判定口径以本仓规约为准，不去校验外部环境）：
+**2026-12-16 复核**（`hc-tookits@b82ec1d`）：从仓库根运行 `node scripts/validate-all.mjs`，可加 `--json`。校验只读，检查不通过时退出码 `1`；无 `FAIL` 时退出码 `0`（可有 `WARN`）。资产改动须通过校验再提交。
+
+检查范围：
 
 | 检查项 | 判定 |
 |---|---|
@@ -492,7 +513,8 @@ node scripts/export-assets.mjs app --write
 | **分发 junction 存在性与指向正确** | `.agents/` `.claude/` `.qoder/` `.trae/` 下 `skills/<name>` 存在，且是 junction（reparse point）指向 `skills/<name>`；指向错或退化为真实目录即报错 |
 | **template 字段 schema** | `templates/*.md` 头部逐行 `key: value`，字段在允许集内，无重复、无未知；`ready` 仅 `quiet`；`paste_gap_ms` 非负整数；正文非空；`command` 存在；并与 HC 实际模板目录做内容比对（不一致报 WARN，不报 FAIL） |
 | **app JSON 可解析** | `app/` 下所有 `.json` 递归 `JSON.parse`；任一解析失败即 FAIL |
-| **wiki 链接与 index 完整性** | `wiki/*.md` 内部相对链接指向的文件存在；`wiki/index.md` 列出全部页面；每页都在 index 出现 |
+| **wiki 链接与 index 完整性** | `wiki/` 内 Markdown 相对链接的目标文件存在；`wiki/index.md` 列出所有页面 |
+| **锁文件与入口** | 检查 `skills-lock.json` 的版本、条目字段与源路径；检查 `AGENTS.md` 非空且引用 `wiki/index.md` |
 
 技术要点（2026-12-16 漂移事故暴露）：
 
