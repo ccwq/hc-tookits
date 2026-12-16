@@ -1,0 +1,1 @@
+{"eval_id":1,"eval_name":"完整配置仅预览","prompt":"给我准备一个叫 docs-reviewer 的 Herdr 模板。命令就是 claude，用 CLI 的默认模型和权限。角色：只读检查 Markdown，中文列出问题、路径和行号，不改文件、不派发其他 Agent。描述是「文档只读审查」，目标目录 ./template-drafts。请先给我看预览，我还没确认创建，也不实跑。"}

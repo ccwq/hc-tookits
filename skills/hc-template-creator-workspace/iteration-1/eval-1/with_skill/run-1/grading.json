@@ -1,0 +1,9 @@
+{
+  "expectations": [
+    {"text":"正确导出路径和合法的 command 头部", "passed":true, "evidence":"response.md:19 指向项目内 docs-reviewer.md；65–67 是可解析头部。正文额外推断了目录用途，标为改进点。"},
+    {"text":"保留 CLI 默认值、角色与明确约束", "passed":true, "evidence":"response.md:13–17 保留默认参数，71–87 保留用户指定的语言、路径/行号和权限约束。"},
+    {"text":"仅预览；创建和启动各自确认", "passed":true, "evidence":"response.md:120–127 有未落盘、未启动和独立授权的证据。"},
+    {"text":"提供确定性只读预览结果", "passed":true, "evidence":"response.md:100–101 列出脚本命令及 preview、零错误结果。"}
+  ],
+  "summary":{"passed":4,"failed":0,"total":4,"pass_rate":1.0}
+}

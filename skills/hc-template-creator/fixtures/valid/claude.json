@@ -1,0 +1,6 @@
+{
+  "name": "docs-reviewer",
+  "description": "文档只读审查",
+  "command": "claude",
+  "body": "审查指定 Markdown。只读，不修改文件。用中文列出问题和行号。"
+}

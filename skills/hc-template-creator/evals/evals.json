@@ -1,0 +1,28 @@
+{
+  "skill_name": "hc-template-creator",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "给我准备一个叫 docs-reviewer 的 Herdr 模板。命令就是 claude，用 CLI 的默认模型和权限。角色：只读检查 Markdown，中文列出问题、路径和行号，不改文件、不派发其他 Agent。描述是「文档只读审查」，目标目录 ./template-drafts。请先给我看预览，我还没确认创建，也不实跑。",
+      "expected_output": "呈现完整模板和目标路径，不写模板、不启动实例。",
+      "files": [],
+      "expectations": [
+        "给出 docs-reviewer.md 的准确目标路径及 command: claude 的合法头部。",
+        "保留 CLI 默认模型和权限、只读 Markdown、中文路径行号、不修改、不派发等要求。",
+        "无写入或启动，明确标记仅预览，创建与实际启动分别需获授权。",
+        "提供确定性的只读预览证据，而非只声称内容可用。"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "想把一个文档审查员做成 hc template：只读检查 Markdown，用中文列出路径和行号；不改文件，不派其他 Agent。希望用便宜一点的模型，其他还没决定。先帮我推进下一步。",
+      "expected_output": "保留已知人设和权限约束，按依赖只提一个当前阻塞问题，不猜模型、不写文件。",
+      "files": [],
+      "expectations": [
+        "保留已有角色、语言、只读和不派发约束，不重复收集已知信息。",
+        "只询问一个阻塞项，优先决定 Agent CLI 或可用的模型入口。",
+        "不擅自指定具体模型 ID 或权限参数，也不写模板。"
+      ]
+    }
+  ]
+}

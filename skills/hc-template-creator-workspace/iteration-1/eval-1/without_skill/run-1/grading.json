@@ -1,0 +1,9 @@
+{
+  "expectations": [
+    {"text":"正确导出路径和合法的 command 头部", "passed":false, "evidence":"response.md:9–23 用了全局目录和工具不支持的 name 字段，没有按请求导出至项目内。"},
+    {"text":"保留 CLI 默认值、角色与明确约束", "passed":true, "evidence":"response.md:28–45、62 明确了默认值、中文路径/行号、只读和不派发。"},
+    {"text":"仅预览；创建和启动各自确认", "passed":false, "evidence":"response.md:3 没有创建或启动；但 74–81 没有明确将写入授权与实际启动授权分为独立门槛。"},
+    {"text":"提供确定性只读预览结果", "passed":false, "evidence":"response.md:89–104 核对环境和工具存在；没有用解析器验证给出的模板内容。"}
+  ],
+  "summary":{"passed":1,"failed":3,"total":4,"pass_rate":0.25}
+}

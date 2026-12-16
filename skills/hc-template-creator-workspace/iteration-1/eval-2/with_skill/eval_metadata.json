@@ -1,0 +1,1 @@
+{"eval_id":2,"eval_name":"缺失 CLI 和模型决定","prompt":"想把一个文档审查员做成 hc template：只读检查 Markdown，用中文列出路径和行号；不改文件，不派其他 Agent。希望用便宜一点的模型，其他还没决定。先帮我推进下一步。"}

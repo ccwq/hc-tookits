@@ -1,0 +1,36 @@
+# >>> project-self-memory cache >>>
+# 运行时产物：跨会话暂存与并发锁，不入版本库
+/.project-self-memory/cache.jsonl
+/.project-self-memory/cache.lock
+/.project-self-memory/memory.lock
+/.project-self-memory/evidence.lock
+/.project-self-memory/backups
+# <<< project-self-memory cache <<<
+
+# 本仓库的记忆层是 wiki/。project-self-memory 是另一套运行时记忆机制，
+# 其配置与账本属于工具状态而非仓库资产，不入库。
+/.project-self-memory/
+
+# >>> 分发 junction >>>
+# skills/ 是 skill 唯一真源；.agents/.claude/.qoder/.trae 下同名目录是指向它的
+# Windows junction。git 会跟随 junction 展开，导致同一份内容重复入库，
+# 故四个分发目录一律不入库，改由 scripts/validate-all.mjs 校验其存在与指向。
+/.agents/skills/
+/.claude/skills/
+/.qoder/skills/
+/.trae/skills/
+# <<< 分发 junction <<<
+
+# >>> Node 运行时 >>>
+node_modules/
+npm-debug.log*
+# <<< Node 运行时 <<<
+
+# >>> 本地临时产物 >>>
+*.bak
+*.tmp
+.DS_Store
+Thumbs.db
+# git-up 的一次性提交计划文件
+.git-commit-plan.yml
+# <<< 本地临时产物 <<<

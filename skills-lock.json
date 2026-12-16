@@ -1,0 +1,10 @@
+{
+  "skills": {
+    "hc-template-creator": {
+      "computedHash": "7210a03a83e14a06d65324fc29dd44ee3bebd36a1502fcb40c013e36bd94a914",
+      "source": "./skills/hc-template-creator",
+      "sourceType": "local"
+    }
+  },
+  "version": 2
+}
