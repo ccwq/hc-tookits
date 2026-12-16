@@ -1,0 +1,48 @@
+# templates/ — Herdr Template 真源
+
+> **本目录是 template 的唯一真源**。每个模板一个 `.md`，格式与 HC 原生**完全一致**——仓库里的文件复制到 HC 模板目录即可生效，无需转换。
+
+## 格式（硬约束）
+
+头部是**逐行 `key: value`，不是 YAML**。每行在**第一个冒号**处切分。
+
+```markdown
+---
+description: 一句话说明这个角色是干什么的
+command: qoderclicn --permission-mode bypass_permissions
+---
+# 角色标题
+
+正文即启动时发出的**首条消息**指令……
+```
+
+| 字段 | 必需 | 说明 |
+|---|---|---|
+| `description` | 强烈建议 | 角色用途一句话。`hc templates` 会列出它 |
+| `command` | **必需** | 启动命令。**模型与思考强度写在这里**（如 `claude --model sonnet`），没有独立的 model 字段 |
+| `ready` | 否 | 仅接受 `quiet` |
+| `submit` | 否 | 提交键 |
+| `stop` | 否 | 停止键 |
+| `paste_gap_ms` | 否 | 非负安全整数 |
+
+**禁止**：未知字段、重复字段、YAML 风格头部、`name:` 字段（注册名取文件名 stem，写了反而多余）。
+
+## 导出
+
+模板目录在 Windows 上是 `%APPDATA%\herdr-core\templates\`（**不是** `hc --skill` 手册写的 `~/.config/herdr-core/templates/`——那是 Linux 路径）。导出前必须先探测两个候选，见 [environment-detection.md](../wiki/environment-detection.md) §4。
+
+导出为**复制**，不建链接；覆盖前逐文件确认。
+
+## 校验
+
+```sh
+node ../scripts/validate-all.mjs
+```
+
+会校验本目录每个 `.md` 的头部字段、正文非空、`command` 存在，并与 HC 实际模板目录做内容比对（不一致报 WARN，不报 FAIL）。
+
+## 当前模板
+
+| 文件 | 命令 | 说明 |
+|---|---|---|
+| [qo-infoer.md](qo-infoer.md) | `qoderclicn --permission-mode bypass_permissions` | 联网检索工具人：只出结论、落盘后单行回传 |
