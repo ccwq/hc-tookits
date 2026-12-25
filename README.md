@@ -69,9 +69,37 @@ node scripts/detect-env.mjs
 
 ## 4. 快速开始：让资产生效
 
-### 4.1 Skill 分发
+### 4.1 安装 Skill（让宿主发现 `hc-helper`）
 
-首次克隆后，把 `skills/hc-helper/` 分发到 `.agents/`、`.claude/`、`.qoder/` 的 Windows junction；完整步骤见[资产规约 §2.2](wiki/asset-specs.md#22-新增一个-skill-的完整步骤)。
+Skill 由宿主从 skills 目录发现，不需要 Herdr Core 参与。`skills/hc-helper/` 是唯一真源，各分发入口只建链接指向它；仓库内的 `.agents/skills/`、`.claude/skills/`、`.qoder/skills/` 均不入 Git，克隆后需自行建链。
+
+**仓库内分发**（在本仓内工作时使用，三个宿主目录都要建）：
+
+```sh
+# Windows（cmd junction；父目录需先存在）
+cmd /c mklink /J ".agents\skills\hc-helper" "skills\hc-helper"
+cmd /c mklink /J ".claude\skills\hc-helper" "skills\hc-helper"
+cmd /c mklink /J ".qoder\skills\hc-helper"  "skills\hc-helper"
+
+# Linux / macOS（符号链接）
+ln -s "$(pwd)/skills/hc-helper" .agents/skills/hc-helper
+ln -s "$(pwd)/skills/hc-helper" .claude/skills/hc-helper
+ln -s "$(pwd)/skills/hc-helper" .qoder/skills/hc-helper
+```
+
+**用户级安装**（在任意项目中使用，以 Claude Code 为例）：
+
+```sh
+# Windows：链接目录 <repo>\skills\hc-helper 到 %USERPROFILE%\.claude\skills\hc-helper
+cmd /c mklink /J "%USERPROFILE%\.claude\skills\hc-helper" "<repo>\skills\hc-helper"
+
+# Linux / macOS：链接到 ~/.claude/skills/hc-helper
+ln -s /path/to/hc-tookits/skills/hc-helper ~/.claude/skills/hc-helper
+```
+
+其他宿主按其 skills 目录约定（如用户级 `.agents/skills/`、`.qoder/skills/`）同理建链即可。也可直接复制一份副本使用，但仓库更新后需重新复制；用链接可自动跟随真源。
+
+**验证**：宿主技能列表中出现 `hc-helper`（Claude Code 中调用 `/hc-helper`）。在仓库内可运行 `node scripts/validate-all.mjs`，校验三处分发链接存在且指向真源。完整步骤见[资产规约 §2.2](wiki/asset-specs.md#22-新增一个-skill-的完整步骤)。
 
 ### 4.2 模板与 app 资产
 
