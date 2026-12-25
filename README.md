@@ -16,6 +16,7 @@ npx skills add ccwq/hc-tookits/skills/hc-helper -g -y
 - 安装后宿主技能列表出现 `hc-helper`（Claude Code 中调用 `/hc-helper`）。
 - 常用选项：`-g` 全局安装；`-a <agent>` 指定宿主（如 `-a claude-code`）；`-y` 跳过确认；`--copy` 复制而非链接。
 - 管理：`npx skills list` 查看已安装，`npx skills update` 更新。
+- 一条命令初始化：`npm run setup`（预检 → 关联全局模板目录 → 安装 Skill，逐项确认）。
 - Skill 由宿主发现，**不需要 Herdr Core 参与**；本仓开发时的本地分发链接见[深度论证 · Skill 安装与分发](#skill-安装与分发)。
 
 ## 核心要点
@@ -27,7 +28,7 @@ npx skills add ccwq/hc-tookits/skills/hc-helper -g -y
 
 ## 速览结论
 
-只想用 Skill：执行 `npx skills add ccwq/hc-tookits/skills/hc-helper` 即可，其余无需本仓代码。
+只想用 Skill：执行 `npx skills add ccwq/hc-tookits/skills/hc-helper` 即可，其余无需本仓代码；也可在仓库根运行 `npm run setup` 一次完成预检、模板目录关联与 Skill 安装。
 想用模板或 app 资产：先 `node scripts/detect-env.mjs` 核对本机目录，再从仓库根执行 `node scripts/export-assets.mjs templates --write`（app 用 `app`）、或 `npm run sync-templete -- --write` 整目录链接。
 本仓不安装 Agent CLI；模板里的启动命令能否运行取决于你本机的 CLI 与权限。
 
@@ -72,6 +73,23 @@ Herdr Core 管理终端与 Agent 会话，`hc` 是它的命令行入口，用于
 - 仓库根执行（项目级）：`npx skills add ccwq/hc-tookits/skills/hc-helper`；全局（用户级）：加 `-g`。
 - 仅列出仓库可用 skill、不安装：`npx skills add ccwq/hc-tookits --list`。
 - 安装后宿主技能列表中出现 `hc-helper`，Claude Code 中可调用 `/hc-helper`。
+
+### 一条命令初始化（`npm run setup`）
+
+需已克隆本仓，从仓库根运行：
+
+```sh
+npm run setup                # 交互：预检 → 关联全局 hc 模板目录 → 安装 Skill，逐项确认
+npm run setup -- --dry-run   # 只预览，不写入
+npm run setup -- --yes       # 跳过确认（非 TTY 环境必须加此参数才写入）
+npm run setup -- --copy      # 模板改用复制导出（默认整目录链接）
+npm run setup -- --project   # Skill 装到当前项目（默认 -g 全局）
+```
+
+- 预检只读报告（平台、全局模板目录、hc / npx 可用性），不阻断后续步骤。
+- 模板默认建立整目录链接（Windows junction / 其他平台符号链接）指向仓库 `templates/`；已有全局目录先备份到仓库 `.backup/tpl-<时间戳>/` 再切换。
+- Skill 步骤执行 `npx skills add ccwq/hc-tookits/skills/hc-helper -g -y`（`--project` 时用 `-p`）。
+- 单步失败不影响其他步骤，最后汇总；有失败时退出码非 0。
 
 ### 仓库开发时的本地分发
 

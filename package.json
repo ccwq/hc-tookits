@@ -2,6 +2,7 @@
   "name": "hc-tookits",
   "private": true,
   "scripts": {
+    "setup": "node scripts/setup.mjs",
     "sync-templete": "node scripts/sync-templete.mjs"
   }
 }
