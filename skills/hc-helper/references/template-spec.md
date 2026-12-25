@@ -16,6 +16,7 @@
 - `name`、`command`、`body` 必填。`name` 只用于文件名。为便于跨平台使用，本工具限制名称为 1–32 位小写字母、数字、`_`、`-`，以字母或数字开头，并排除 Windows 保留名。
 - `description`、`ready`、`submit`、`stop`、`paste_gap_ms` 可省略。`ready` 仅接受 `quiet`；默认等待 Agent 的 OSC 状态，使用默认时不写此字段。`submit` 和 `stop` 是 HC 按键序列；先查目标版本 `hc keys --help`。`paste_gap_ms` 是非负整数。
 - 头部值是单行字面量，不添加 YAML 外层引号或字段注释。`command` 内原有的 shell 引号保留。对 HC 会忽略的未知字段和重复字段，本工具主动报错，避免拼错后无声失效。
+- `command` 必须以可移植短命令开头（如 `claude`、`codex`、`pi`），不能含绝对/相对路径、`~/`、`$HOME` 或 `.exe` / `.cmd` / `.bat` / `.ps1` / `.com` 后缀；静态校验与仓库导出一律拒绝。只有 `create-template.mjs --allow-nonportable-command` 可在用户明确确认例外时放宽并输出 warning。
 - 模型、思考强度、权限选项等属于 CLI：经核对后放进 `command`。正文通过 `body` 传入，可保留多行 Markdown。禁止混入明文凭据；工具只兜底识别常见写法，不能代替审阅。
 
 ## 目录与写入

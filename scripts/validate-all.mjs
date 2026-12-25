@@ -12,8 +12,9 @@
  *                       显式清单内 Skill 的 argument-hint 槽位骨架（复用 validate-skill.mjs）
  *   2. skills-install   npx skills 安装布局：.agents/skills/<name> 副本与 skills/<name> 内容一致；
  *                       .claude/skills/<name> 为指向 .agents/skills/<name> 的符号链接
- *   3. templates/       头部逐行 key: value（非 YAML）、字段白名单、command 必需、
- *                       正文非空；与 HC 实际模板目录同名文件比对内容（不一致 WARN）
+ *   3. templates/       头部逐行 key: value（非 YAML）、字段白名单、command 必需且为
+ *                       可移植短命令（非路径、无平台后缀）、正文非空；
+ *                       与 HC 实际模板目录同名文件比对内容（不一致 WARN）
  *   4. app/             递归所有 .json 全部 JSON.parse 成功
  *   5. wiki/            index.md 存在；所有 .md 被 index 引用（孤儿页 FAIL）；
  *                       所有相对 .md 链接可解析（断链 FAIL）
@@ -33,6 +34,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { SKILL_ARGUMENT_HINT_MANIFEST, validateArgumentHint } from './validate-skill.mjs';
+import { nonPortableCommand } from '../skills/hc-helper/scripts/config-schema.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
@@ -56,7 +58,8 @@ const HELP_TEXT = `用法：node scripts/validate-all.mjs [选项]
                    显式清单内 Skill 的 argument-hint
   skills-install   ${INSTALL_ROOT}/skills/<name> 副本与 skills/<name> 内容一致；
                    ${LINK_ROOT}/skills/<name> 为指向 ${INSTALL_ROOT}/skills/<name> 的符号链接
-  templates        头部逐行 key: value 格式、字段白名单、command 必需、正文非空、
+  templates        头部逐行 key: value 格式、字段白名单、command 必需且为
+                   可移植短命令（非路径、无平台后缀）、正文非空、
                    与 HC 实际模板目录比对内容（不一致 WARN）
   app              递归解析所有 .json
   wiki             index.md 存在、无孤儿页、无断链
@@ -440,6 +443,10 @@ function checkTemplates() {
     const { ok, fields, body, errors } = parseTemplateHead(text);
     if (!ok) {
       fail(group, `templates/${name}`, errors.join('；'));
+      continue;
+    }
+    if (nonPortableCommand(fields.command)) {
+      fail(group, `templates/${name}`, 'command 应以可移植短命令（如 claude、codex、pi）开头，不能使用路径或 .exe/.cmd/.bat/.ps1/.com 后缀');
       continue;
     }
     pass(group, `templates/${name}`, `格式合法（字段：${Object.keys(fields).join(' ')}；正文 ${body.trim().length} 字）`);

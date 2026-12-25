@@ -1,7 +1,7 @@
 {
   "skills": {
     "hc-helper": {
-      "computedHash": "bd78aa73d5bdf5a8a88a236a4253d872525c7cb7676c05e7cc2ec41a5ec9e58e",
+      "computedHash": "565cdb697456da61304677e78d35ddedc8e3f3d0a390b9920fb56a485c29a371",
       "source": "./skills/hc-helper",
       "sourceType": "local"
     }

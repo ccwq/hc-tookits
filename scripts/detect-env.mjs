@@ -54,7 +54,7 @@ hc 环境检测探针：一条命令输出全部检测结论（只读，不改�
   4. hc server 状态（hc server status --json，解析 core.name/version/live/finished/pid）
   5. 模板目录三候选（XDG_CONFIG_HOME / %APPDATA% / ~/.config）
   6. herdr-app 家目录（%USERPROFILE%\\.config\\herdr-app）统计
-  7. agent CLI（claude 原生 exe 优先 / qoder / codex）
+  7. agent CLI（claude 按 PATH 解析 / qoder / codex）
   8. hc 子命令全集（解析 hc --help）
 
 选项：
@@ -371,7 +371,7 @@ function detectAppHome() {
 // ---------------------------------------------------------------- 7. agent CLI
 
 /**
- * agent CLI 探测：claude（Windows 优先原生 claude.exe）、qoder、codex。
+ * agent CLI 探测：claude（按 PATH 解析）、qoder、codex。
  * 只执行 --version（带超时）；失败/超时则只报路径并说明未验证版本。
  * 绝不执行会进入交互模式的命令。
  */
@@ -405,21 +405,12 @@ function detectAgentClis(env) {
     };
   };
 
-  // claude：Windows 上优先原生 claude.exe（不经 .cmd/.ps1 shim）
+  // claude：PATH 查找；模板 command 使用可移植短命令，不再写死原生 .exe 路径
   const claudeCandidates = [];
-  if (IS_WIN) {
-    if (env.USERPROFILE) {
-      claudeCandidates.push({ path: path.join(env.USERPROFILE, '.local', 'bin', 'claude.exe'), source: '%USERPROFILE%\\.local\\bin\\claude.exe（原生）' });
-    }
-    if (env.LOCALAPPDATA) {
-      claudeCandidates.push({ path: path.join(env.LOCALAPPDATA, 'Programs', 'claude-code', 'claude.exe'), source: '%LOCALAPPDATA%\\Programs\\claude-code\\claude.exe（原生）' });
-    }
-  }
-  // POSIX：PATH 上的 claude；Windows 原生未中时也查 PATH 上的 claude（但排除 shim 的说明由 note 给出）
   const claudeOnPath = findOnPath('claude', env, { preferExe: IS_WIN });
-  if (claudeOnPath && !claudeCandidates.some((c) => c.path === claudeOnPath)) {
+  if (claudeOnPath) {
     const isShim = IS_WIN && /\.(cmd|bat|ps1)$/i.test(claudeOnPath);
-    claudeCandidates.push({ path: claudeOnPath, source: `PATH（${isShim ? 'shim 脚本，派发时不可直接作入口' : 'PATH 命中'}）` });
+    claudeCandidates.push({ path: claudeOnPath, source: `PATH（${isShim ? 'Windows shim' : 'PATH 命中'}）` });
   }
   results.claude = probe('claude', claudeCandidates);
 
@@ -557,8 +548,8 @@ function buildReport(env) {
   const claudeEntry = agentClis.claude;
   if (claudeEntry && !claudeEntry.found) {
     degrade.push({
-      reason: '未找到原生 claude.exe（agent CLI 缺失）',
-      action: '按降级 A 处置：不得用 claude.cmd / Volta shim 派发；先安装原生 claude.exe 或改用普通 subagent',
+      reason: '未找到可用 agent CLI（claude）',
+      action: '按降级 A 处置：确认目标 Core 的 sh 可解析短命令，或改用普通 subagent',
     });
   }
 

@@ -3,7 +3,7 @@ import { basename, resolve } from 'node:path';
 import { args, exit, regularFile, required, runCli } from './cli.mjs';
 import { checkConfig, fields } from './config-schema.mjs';
 
-export function parseTemplate(text, name) {
+export function parseTemplate(text, name, { allowNonPortableCommand = false } = {}) {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   const end = lines.indexOf('---', 1);
   if (lines[0] !== '---' || end === -1) return { errors: ['文件必须以一对独立的 --- 行界定头部，不带 BOM。'] };
@@ -26,7 +26,7 @@ export function parseTemplate(text, name) {
     const value = raw.trim();
     config[key] = key === 'paste_gap_ms' && /^\d+$/.test(value) ? Number(value) : value;
   }
-  errors.push(...checkConfig(config));
+  errors.push(...checkConfig(config, { allowNonPortableCommand }));
   return errors.length ? { errors } : { config, errors };
 }
 

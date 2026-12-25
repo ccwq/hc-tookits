@@ -19,7 +19,7 @@ command: qoderclicn --permission-mode bypass_permissions
 | 字段 | 必需 | 说明 |
 |---|---|---|
 | `description` | 强烈建议 | 角色用途一句话。`hc templates` 会列出它 |
-| `command` | **必需** | 启动命令。**模型与思考强度写在这里**（如 `claude --model sonnet`），没有独立的 model 字段 |
+| `command` | **必需** | 启动命令。**模型与思考强度写在这里**（如 `claude --model sonnet`），没有独立的 model 字段。必须以可移植短命令（如 `claude`、`codex`、`pi`）开头，不得使用绝对/相对路径、`~/`、`$HOME` 或 `.exe` / `.cmd` / `.bat` / `.ps1` / `.com` 后缀；`validate-all` 会 FAIL |
 | `ready` | 否 | 仅接受 `quiet` |
 | `submit` | 否 | 提交键 |
 | `stop` | 否 | 停止键 |
@@ -39,12 +39,14 @@ command: qoderclicn --permission-mode bypass_permissions
 node ../scripts/validate-all.mjs
 ```
 
-会校验本目录每个 `.md` 的头部字段、正文非空、`command` 存在，并与 HC 实际模板目录做内容比对（不一致报 WARN，不报 FAIL）。
+会校验本目录每个 `.md` 的头部字段、正文非空、`command` 存在且为可移植短命令（非路径、无平台后缀，否则 FAIL），并与 HC 实际模板目录做内容比对（不一致报 WARN，不报 FAIL）。
 
 ## 当前模板
 
 | 文件 | 命令 | 说明 |
 |---|---|---|
 | [claude-ha-yolo.md](claude-ha-yolo.md) | `claude --dangerously-skip-permissions` | Claude Code 工程实施：适合已明确授权的本地开发、测试与复核 |
+| [flash-cc-yolo.md](flash-cc-yolo.md) | `claude --model ccs-claude-minimax-3--minimax-m3.1-flash --dangerously-skip-permissions` | Claude Code Flash 实施：默认 MiniMax M3.1 Flash，仅用于已授权的隔离 worktree |
+| [v200-ui-minimax.md](v200-ui-minimax.md) | `claude --model ccs-claude-minimax-3--minimax-m3.1-flash --permission-mode manual` | v200 Admin/GIS 隔离候选返工：保留常规权限确认 |
 | [pi.md](pi.md) | `pi --perm yolo` | Pi 通用执行：在授权范围内自主调用工具 |
 | [qo-infoer.md](qo-infoer.md) | `qoderclicn --permission-mode bypass_permissions` | 联网检索工具人：只出结论、落盘后单行回传 |

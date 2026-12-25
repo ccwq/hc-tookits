@@ -34,7 +34,7 @@
 - [ ] **范围**：任务边界、产物形态、验收标准已写清；高风险/外部写入类任务先取得用户授权。
 - [ ] **模型指定**：命令里显式带模型参数；模型与思考强度属于 `command` 里的 CLI 参数（模板 frontmatter **没有** `model` 字段）。
 - [ ] **cwd**：`--cwd <路径>` 指向任务真实工作目录；**派前核对工作目录及交接文件可读**。
-- [ ] **入口校验**：Windows Claude Code 派发须用**原生 `claude.exe`**（`--version` 成功），绕过 `claude.cmd` / Volta shim。首次用该入口或入口/路由/模型有变，先做最小读写验收。
+- [ ] **入口校验**（2026-12-25 修订）：Windows 下优先确认真实可执行入口可用（`--version` 成功），避免不可执行的 shell shim；模板 `command` 使用可移植短命令（如 `claude`、`codex`、`pi`），不写绝对路径或平台后缀。首次用该入口或入口/路由/模型有变，先做最小读写验收。
 - [ ] **首条任务入 run**：任务正文作为 `hc run` 的首个消息参数直接送入，**不在第二条 `hc send` 里补发**。
 - [ ] **预算与期限**：L2/L3 任务须先定目标、产物、预算、期限及止损条件。
 
@@ -64,7 +64,7 @@ hc run --bg --name <名称> --cwd <路径> -- <CLI> <参数> "<首条任务>"
 | `--on <MACHINE>` | 指定目标机器 | 事实底稿 §3.2 |
 | `--parent` / `--no-parent` | 显式建立/切断父子关系；`--children` 的语义依赖它 | 事实底稿 §3.2、§3.5 |
 
-> ⚠️ **不用 `--provider`**。模型用 CLI 自己的 `--model` 传给 `claude.exe`。
+> ⚠️ **不用 `--provider`**。模型用 CLI 自己的 `--model` 传给短命令（如 `claude --model ...`）。
 
 ### 2.3 具体样例
 
@@ -76,18 +76,18 @@ hc run --bg --name qo-infoer-2026-12-16 --cwd <repo> -- qo-infoer "<首条任务
 
 模板启动语义：`terminal.run` 在 `argv[0]` 命中模板名时，启动该模板的 `command`，并在 agent 就绪后把**模板 body + 其余 argv** 作为首条消息发出。
 
-**手工拼 Windows Claude Code 入口**
+**手工拼 Claude Code 入口（短命令）**
 
 ```sh
 hc run --bg --name claude-impl-01 --cwd <repo> -- \
-  "C:/Users/<user>/.local/bin/claude.exe" --model claude-sonnet-4-5 "<首条任务正文>"
+  claude --model claude-sonnet-4-5 "<首条任务正文>"
 ```
 
 **Git Bash 下的等价写法**
 
 ```sh
 hc run --bg --name claude-impl-02 --cwd "<repo>" -- \
-  "$(cygpath -w /c/Users/<user>/.local/bin/claude.exe)" --model claude-sonnet-4-5 "实施 README 更新并落盘 diff"
+  claude --model claude-sonnet-4-5 "实施 README 更新并落盘 diff"
 ```
 
 ### 2.4 派发纪律
@@ -291,7 +291,7 @@ hc rm <t>     # 移除终端记录
 | exit **9** `blocked` | 目标处于 blocked 态 | `hc get <t> --json` 看 `status`；`hc read <t>` 看为何阻塞 | 解除阻塞后再 `hc send`；`send` 有 `--if <STATUS>` 可限定 `idle \| working` |
 | exit **10** `status_mismatch` | 目标状态不满足 `send` 的前置条件 | `hc get <t> --json` 看 `status` | 用 `hc send <t> "<text>" --if idle` 重试，或等待状态变化 |
 | exit **11** `finished` | 目标终端已结束 | `hc ls --all --json` 看 `state` / `reason` / `exit_code` | 读其产出（`handoff.md` / 落盘文件）；已完成即验收，勿重派 |
-| exit **1** `spawn_failed` | 目标程序找不到 | `hc exec --json echo hi` → `{"error":{"kind":"spawn_failed","message":"cannot start echo: program not found"}}` | 核对可执行路径；Windows 上用绝对路径（`claude.exe` 而非 shim） |
+| exit **1** `spawn_failed` | 目标程序找不到 | `hc exec --json echo hi` → `{"error":{"kind":"spawn_failed","message":"cannot start echo: program not found"}}` | 核对目标 Core 的 `sh` 能按 PATH 解析该短命令；不要改写模板 `command` 为个人绝对路径 |
 | exit **7** `needs_target` | 省略了 `<t>` 且无默认终端可选 | `hc ls --all` | 显式指定终端地址或 `--name` |
 | 任务迟迟无响应 | 终端未上报状态；或 core 事件流落后 | `hc get <t> --json` 看 `status`/`turn`；`hc events --terminal <t> --json` 看事件流 | 事件流落后时先收到 `missed` 再收新快照；核心是心跳 **15 s**，超过这个量级没变化要查 server |
 | `hc wait` 返回 `reason: timeout` | 单轮等待窗口（默认 180s）用完 | `hc get <t> --json` | **检查点，不是失败**。仍 `working` 就再 `wait` 一次（§3.2） |
@@ -317,7 +317,7 @@ hc rm <t>     # 移除终端记录
 |---|---|---|
 | 用 `sleep` + `grep` 轮询等待 HA | 丢事件、竞争、结论不可复核 | `hc wait <终端> --children all --output <X>` |
 | 把任务正文放进第二次 `hc send` | 重复投递、语义混乱 | 首条任务**入 `hc run`**；`hc send` 只用于后续增量 |
-| 用 `--provider` 指定模型 | 不被接受 | 用 CLI 自己的 `--model`（如 `claude.exe --model ...`） |
+| 用 `--provider` 指定模型 | 不被接受 | 用 CLI 自己的 `--model`（如 `claude --model ...`） |
 | 并发重复实施同一任务 | 结果冲突、无法验收 | 同一实施任务仅一名负责 Agent；独立审查可并行 |
 | 让子终端再委派 | 责任链断裂 | 子终端未经授权不得再委派 |
 | `hc run` 不带 `--bg` | 整个屏幕流进输出 | 一律 `--bg` |
@@ -326,7 +326,7 @@ hc rm <t>     # 移除终端记录
 | `hc run` 超时就重派 | 程序仍在跑（exit 124） | `hc wait` 继续等，或 `hc read`/`hc attach` 跟进 |
 | 清理他人终端 / 删交接材料 | 破坏他人工作 | 只 `hc kill`/`hc rm` 己方终端（§7） |
 | 模板已存在却手工拼命令 | 绕过已审核入口、模型可能不符 | 先 `hc templates` 查同名模板（§1） |
-| 用 `claude.cmd` / Volta shim 派发 | shim 不是原生可执行文件 | 用原生 `claude.exe`，先验 `--version` |
+| 模板 `command` 使用绝对路径或平台后缀 | 不可移植，换机或换用户后失效 | 用 PATH 可解析的短命令（如 `claude`），由 Core 的 `sh` 解析 |
 | 造假的 `HC_TERMINAL_ID` | 产生无法寻址、无法清理的孤儿终端 | 空就是空，走降级 B（[environment-detection](environment-detection.md) §7） |
 | 把 `running` / `working` 当进展 | 状态不是成果 | 要 diff、探针、测试结果（§4.3） |
 

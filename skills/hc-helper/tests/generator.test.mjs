@@ -73,3 +73,33 @@ test('CLI preview and argument error', async (t) => {
   assert.equal(JSON.parse(invalid.stdout).status, 'failed');
   assert.deepEqual(await readdir(dir), []);
 });
+
+// Given 配置使用绝对路径 command；When 默认预览与显式允许例外；Then 默认失败不落盘，显式允许返回带 warning 的预览。
+test('CLI rejects non-portable command unless explicitly allowed', async (t) => {
+  const dir = await scratch(t);
+  const script = fileURLToPath(new URL('../scripts/create-template.mjs', import.meta.url));
+  const bad = { ...input, command: 'C:/Users/me/.local/bin/claude.exe --model sonnet' };
+  const call = (config, extra) => spawnSync(process.execPath, [script, '--config', '-', '--out-dir', dir, ...extra], {
+    input: JSON.stringify(config), encoding: 'utf8', timeout: 5000,
+  });
+  const rejected = call(bad, []);
+  assert.equal(rejected.status, 2);
+  assert.equal(JSON.parse(rejected.stdout).status, 'failed');
+  const allowed = call(bad, ['--allow-nonportable-command']);
+  assert.equal(allowed.status, 0);
+  const preview = JSON.parse(allowed.stdout);
+  assert.equal(preview.status, 'preview');
+  assert.ok(preview.warnings.some((message) => message.includes('非便携')));
+  assert.deepEqual(await readdir(dir), []);
+});
+
+// Given 生成文件含绝对路径 command；When 静态校验；Then 一律失败，不能以预览成功代替。
+test('static validation rejects non-portable command', async (t) => {
+  const dir = await scratch(t);
+  const wrote = await createTemplate({ ...input, command: 'C:/Users/me/.local/bin/claude.exe --model sonnet' }, {
+    dir, write: true, allowNonPortableCommand: true,
+  });
+  assert.equal(wrote.status, 'created');
+  const result = await validateFile(wrote.file);
+  assert.ok(result.errors.some((message) => message.includes('短命令')));
+});

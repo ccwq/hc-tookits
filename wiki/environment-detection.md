@@ -16,7 +16,7 @@
 | 4 | `HC_SCOPE` 存在 | 见 §3.2 | 形态 `0-<32 位 hex>` | 仅记录，跨终端寻址不可用；不影响单终端操作 |
 | 5 | `HC_TERMINAL_SOCKET` 存在 | 见 §3.3 | 形态 `\\.\pipe\herdr-core-<user>-<session>.sock` | 同上；server 起来后通常自动出现 |
 | 6 | 模板目录存在且可写 | 见 §4 / §5 | 目录存在 **且** 当前用户可写 | 先建目录；仍不可写则只用 `hc run` 手工拼命令，不用模板 |
-| 7 | 有可用 agent CLI | 见 §6 | 存在**原生** `claude.exe` 且 `--version` 成功 | 走降级 A；不得用 `claude.cmd` / Volta shim 派发 |
+| 7 | 有可用 agent CLI | 见 §6 | 存在可用 agent CLI | 走降级 A |
 | 8 | 当前是否在 HC 会话内 | 见 §3.1 + §7 | `HC_TERMINAL_ID` 非空 **且** `hc ls --all` 能看到自己 | 判定为「在 HC 会话内」，才允许 `hc run` / `hc wait` / `hc send` |
 
 **放行规则**：第 1、2、3、8 项任一不通过 → 不得进入 [orchestration-sop](orchestration-sop.md) 的派发流程。
@@ -248,57 +248,46 @@ hc server status --json
 
 ### 3.6 模板目录 —— 见 §4、§5（Windows 差异单独展开）
 
-### 3.7 是否有可用的 agent CLI（`claude.exe`）
+### 3.7 是否有可用的 agent CLI（`claude`）
 
-派发前必须确认**原生** `claude.exe` 存在且 `--version` 成功；`Get-Command claude` 命中的 `claude.cmd` / `claude.ps1` / Volta shim 只是**定位线索**，不能直接作为派发入口。
+2026-12-25 修订：模板 `command` 统一使用可移植短命令（如 `claude`、`codex`、`pi`），不再要求在模板或派发命令里写个人绝对路径。派发前需确认目标 Core 的 `sh` 能解析该短命令且真实 CLI 可启动（`--version` 成功）；短命令解析到可以执行的 CLI 入口即可，不把个人安装路径写进模板。
 
 **PowerShell**
 
 ```powershell
-# 1) 原生 claude.exe（首选）
-$claudeExe = Get-Command claude.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
-
-# 2) 回退：npm 全局安装目录
-if (-not $claudeExe) {
-  $npmRoot = (& npm root -g 2>$null)
-  if ($npmRoot) {
-    $claudeExe = Get-ChildItem -Path $npmRoot -Filter 'claude.exe' -Recurse -ErrorAction SilentlyContinue |
-                 Select-Object -First 1 -ExpandProperty FullName
-  }
-}
-
-if (-not $claudeExe) { "claude.exe: NOT FOUND -> 降级 A" }
+$cmd = Get-Command claude -ErrorAction SilentlyContinue
+if (-not $cmd) { 'claude: NOT FOUND -> 降级 A' }
 else {
-  "claude.exe: $claudeExe"
-  & $claudeExe --version
+  $cmd.Source
+  & claude --version
 }
 ```
 
 **Git Bash**
 
 ```sh
-command -v claude.exe || ls -la "$HOME/.local/bin/claude.exe" 2>/dev/null || echo "claude.exe: NOT FOUND -> 降级 A"
+command -v claude || echo "claude: NOT FOUND -> 降级 A"
+claude --version
 ```
 
-**期望输出样本**（2026-12-16 实测）
+**期望输出样本**（2026-12-16 实测，2026-12-25 改为短命令口径）
 
 ```
-claude.exe: C:\Users\<user>\.local\bin\claude.exe
-1.0.xxx (Claude Code)
+1.x/2.x (Claude Code)
 ```
 
 **异常输出样本**
 
 ```
-claude.exe: NOT FOUND -> 降级 A
+claude: NOT FOUND -> 降级 A
 ```
 
 **解读**
 
-- 同机上的 `Get-Command claude` 2026-12-16 命中的是 `C:\Users\<user>\AppData\Local\Volta\tools\image\node\24.11.0\claude.ps1`——这是 Volta shim，**不可**用作派发入口。
-- 无原生安装时，只复用 `npx` 已有缓存；**不得**运行 `npx` 触发下载，也不要写死缓存或 Node 版本路径。
+- 可执行短命令的解析由 Core 启动时的 `sh` 和 `PATH` 决定；模板不写死安装位置，也不写平台后缀。
+- 若无可用短命令，只复用 `npx` 已有缓存；**不得**运行 `npx` 触发下载，也不要写死缓存或 Node 版本路径。
 - 首次使用该入口、或入口/路由/模型变更时，先在 Herdr 内以临时文件做一次最小读写验收。
-- 模型指定用 `--model` 传给 `claude.exe`，**不用** `--provider`。
+- 模型指定用 `--model` 传给短命令，**不用** `--provider`。
 
 ---
 
@@ -458,7 +447,7 @@ hc ls --all --json
 
 ### 降级 A：无 `hc` CLI
 
-- **触发**：`hc --version` 失败 / `Get-Command hc` 为空 / `claude.exe` 不存在。
+- **触发**：`hc --version` 失败 / `Get-Command hc` 为空 / 可用 agent CLI 不存在。
 - **怎么办**：
   - 用普通 subagent（Claude Code Agent、`worker-*` 系列）承接实施，或主代理自办。
   - **不读** `~/.claude/herdr-README.md` 后按其派发流程走——那套流程依赖 `hc run`。
@@ -595,7 +584,7 @@ ls -d "$HOME/.config/herdr-core/templates" 2>/dev/null
 hc templates --json
 
 # 6) agent CLI
-command -v claude.exe
+command -v claude
 
 # 7) 会话内自检
 hc ls --all --json

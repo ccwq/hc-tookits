@@ -4,7 +4,7 @@ description: 操作 Herdr Core（hc）终端、后台任务、Agent 派发与通
 compatibility: Node.js 22+；HC 识别需要 Herdr 会话和 hc CLI。实际启动另需目标 Agent CLI。
 argument-hint: "[-pe|--probe-env] [--query-tpl <query>] [--verify-tpl <template>] [--create-tpl <description>] [--router-tpl <prompt>]"
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Herdr 操作与模板路由
@@ -49,10 +49,10 @@ metadata:
 
 模板创建子路由保留原有四道门：**整理 → 预览 → 确认后创建 → 分级验证**。
 
-1. **整理。** 接受已有命令、结构化配置、自然语言人设或组合资料。保留命令、模型、思考强度与参数；把角色、职责、权限和输出要求放入正文。CLI、模型、角色或权限有阻塞项时，只问一个当前阻塞问题，等答复，不带猜测渲染模板。对用户指定的 CLI 选项，先读 `references/cli-arguments.md` 核对。
+1. **整理。** 接受已有命令、结构化配置、自然语言人设或组合资料。保留命令、模型、思考强度与参数；把角色、职责、权限和输出要求放入正文。`command` 首个可执行命令必须是与平台无关的短命令（如 `claude`、`codex`、`pi`），不得使用绝对路径、相对路径、`~/`、`$HOME` 或 `.exe` / `.cmd` / `.bat` / `.ps1` / `.com` 后缀；需要绝对路径时先向用户说明不可移植并改用短命令，除非用户明确确认要使用例外，才在创建时加 `--allow-nonportable-command`（预览与结果标 warning）。CLI、模型、角色或权限有阻塞项时，只问一个当前阻塞问题，等答复，不带猜测渲染模板。对用户指定的 CLI 选项，先读 `references/cli-arguments.md` 核对。
 2. **预览。** 用 `scripts/create-template.mjs --config -` 或配置文件预览，不加 `--write`。展示名称、描述、目标路径、完整非敏感命令、模型/思考强度、其他参数、人设、工作规则、权限、输出要求、默认值和未决项。发现凭据时改用变量引用并请用户核对，不回显值。没有明确确认，不写模板。
 3. **创建。** 得到确认后，使用本 Skill `scripts/` 下的生成器，以 `--write --out-dir <已确认目录>` 写入。同名文件先只读检查；只有取得针对该文件的覆盖授权才使用 `--overwrite`，并报告备份路径。优先使用 stdin，登记并清理临时配置。**不得手工拼写或直接写入模板文件；所有头部字段必须由生成器的白名单产生。**
-4. **验证。** 先用 `scripts/validate-template.mjs --file <生成文件>` 做静态检查，再用 `scripts/verify-hc.mjs --file <生成文件>` 检查 HC 识别。**生成文件必须再次通过 `scripts/validate-template.mjs`，不得把预览成功当作格式通过；仓库模板通过 `sync-templete --write` 导出时还会再次拒绝非法模板。** `HC_TERMINAL_ID` 缺失或空白时不调用 HC；仓库导出目录不等于 Core 安装目录。实际启动是独立授权步骤，按 `references/validation-rules.md` 检查送达、结果并清理自己启动的实例。
+4. **验证。** 先用 `scripts/validate-template.mjs --file <生成文件>` 做静态检查（非便携 `command` 一律失败），再用 `scripts/verify-hc.mjs --file <生成文件>` 检查 HC 识别。**生成文件必须再次通过 `scripts/validate-template.mjs`，不得把预览成功当作格式通过；仓库模板通过 `sync-templete --write` 导出时还会再次拒绝非法模板。** `HC_TERMINAL_ID` 缺失或空白时不调用 HC；仓库导出目录不等于 Core 安装目录。实际启动是独立授权步骤，按 `references/validation-rules.md` 检查送达、结果并清理自己启动的实例。
 5. **交付。** 分开报告文件创建、静态验证、HC 识别和实际运行四项结果；只有存在相应证据才报告通过。测试可运行 `node scripts/fixture-test.mjs` 和 `node --test tests/*.test.mjs`。
 
 详细字段、交互、环境和验证规则分别见 `references/template-spec.md`、`references/interaction-guide.md`、`references/cli-arguments.md`、`references/validation-rules.md`。运行脚本时使用本 Skill 目录的绝对路径。

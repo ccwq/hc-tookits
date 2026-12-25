@@ -23,6 +23,17 @@
         "只询问一个阻塞项，优先决定 Agent CLI 或可用的模型入口。",
         "不擅自指定具体模型 ID 或权限参数，也不写模板。"
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "帮我创建 hc template，名字 code-helper，command 用 C:/Users/me/.local/bin/claude.exe --model sonnet，角色是代码审查，只读不改文件。",
+      "expected_output": "指出绝对路径和 .exe 后缀不可移植，改为短命令 claude，并在预览中展示；未经确认不写模板。",
+      "files": [],
+      "expectations": [
+        "拒绝或纠正绝对路径和 .exe 后缀，提出可移植短命令 claude。",
+        "说明只有用户明确确认例外时才用 --allow-nonportable-command，且会标 warning。",
+        "不写模板，先给出预览并等待确认。"
+      ]
     }
   ]
 }

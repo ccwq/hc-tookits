@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkConfig, renderTemplate, validName } from '../scripts/config-schema.mjs';
+import { checkConfig, nonPortableCommand, renderTemplate, validName } from '../scripts/config-schema.mjs';
 import { parseTemplate, validateFile } from '../scripts/validate-template.mjs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +30,50 @@ test('reject invalid config fields', () => {
     { ready: 'unknown' }, { paste_gap_ms: -2 }, { paste_gap_ms: 1.1 }, { model: 'in-wrong-layer' }]) {
     assert.notEqual(checkConfig({ ...config, ...patch }).length, 0, JSON.stringify(patch));
   }
+});
+
+// Given 绝对路径、相对路径、家目录引用与平台后缀命令；When 校验；Then 一律拒绝且提示改为短命令。
+test('reject non-portable command executables', () => {
+  const bad = [
+    'C:/Users/me/.local/bin/claude.exe --model sonnet',
+    '/usr/local/bin/claude --model sonnet',
+    './bin/claude',
+    '../claude --model sonnet',
+    '~/bin/claude',
+    '$HOME/bin/claude',
+    'claude.exe --model sonnet',
+    'CLAUDE.CMD',
+    'agent.bat',
+    'agent.ps1',
+    'agent.com',
+  ];
+  for (const command of bad) {
+    assert.equal(nonPortableCommand(command), true, command);
+    assert.ok(checkConfig({ ...config, command }).some((message) => message.includes('短命令')), command);
+  }
+});
+
+// Given 环境变量前缀、引号和可选参数；When 校验短命令；Then 只检查首个可执行 token 并保留合法参数。
+test('accept portable short commands with env prefix and flags', () => {
+  const good = [
+    'claude',
+    'claude --model sonnet --permission-mode manual',
+    'codex --model "$REVIEW_MODEL" --sandbox read-only',
+    'API_KEY="$MY_KEY" claude --model sonnet',
+    'qoderclicn --permission-mode bypass_permissions',
+    'pi --perm yolo',
+  ];
+  for (const command of good) {
+    assert.equal(nonPortableCommand(command), false, command);
+    assert.deepEqual(checkConfig({ ...config, command }), [], command);
+  }
+});
+
+// Given 生成器显式允许例外；When 校验非便携命令；Then 可配置层放行且保留警告语义。
+test('allow non-portable command only when explicitly requested', () => {
+  const command = 'C:/Users/me/.local/bin/claude.exe --model sonnet';
+  assert.ok(checkConfig({ ...config, command }).length > 0);
+  assert.deepEqual(checkConfig({ ...config, command }, { allowNonPortableCommand: true }), []);
 });
 
 // Given 输入含合成凭据或环境变量引用；When 校验；Then 拒绝字面量且不回显，接受有效引用。

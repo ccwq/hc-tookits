@@ -256,7 +256,7 @@ command: qoderclicn --permission-mode bypass_permissions
 | 字段 | 必填 | 取值 | 说明 |
 |---|---|---|---|
 | `description` | 否 | 单行非空文本 | 一句话说明这个角色做什么 |
-| `command` | 是 | 单行非空文本 | 启动命令（含模型、思考强度、权限选项等 CLI 参数） |
+| `command` | 是 | 单行非空文本 | 启动命令（含模型、思考强度、权限选项等 CLI 参数）；首个可执行命令须为可移植短命令（`claude`、`codex`、`pi` 等），不得含绝对/相对路径、`~/`、`$HOME` 或 `.exe`/`.cmd`/`.bat`/`.ps1`/`.com` 后缀 |
 | `ready` | 否 | **仅 `quiet`** | 就绪判定方式；需等待 Agent 的 OSC 状态时**不写此字段** |
 | `submit` | 否 | HC 按键序列 | 提交键；先查目标版本 `hc keys --help` |
 | `stop` | 否 | HC 按键序列 | 停止键；同上 |
@@ -266,6 +266,7 @@ command: qoderclicn --permission-mode bypass_permissions
 
 - **未知字段 ⇒ 报错**（`第 N 行的头部字段无效或不受支持。`）。
 - **重复字段 ⇒ 报错**（`第 N 行重复定义 <key>。`）。
+- **`command` 可移植性 ⇒ 报错**：首个可执行 token 不得为绝对/相对路径、`~/`、`$HOME` 或 `.exe`/`.cmd`/`.bat`/`.ps1`/`.com` 后缀；`create-template.mjs --allow-nonportable-command` 仅用于用户明确确认例外并带 warning，`validate-template`、`verify-hc`、`validate-all` 一律失败。
 - `ready` 仅接受 `quiet`；其它值报错（`ready 仅接受 quiet；需等待 OSC 状态时省略该字段。`）。
 - `paste_gap_ms` 须为非负安全整数。
 - 头部行须匹配 `^([a-z_]+):\s*(.*)$`，字段名只能是小写字母与下划线。
@@ -515,7 +516,7 @@ node scripts/export-assets.mjs app --write
 |---|---|
 | **skill frontmatter** | 每个 `skills/<name>/SKILL.md` 有合法 frontmatter；`name` 存在、kebab-case、与目录名一致；`description` 非空 |
 | **npx skills 安装布局（2026-12-25 起）** | 校验 [§2.1](#21-唯一真源) 的安装产物：`.agents/skills/<name>` 须为副本目录且内容与 `skills/<name>` 一致（文件 sha256 比对）；`.claude/skills/<name>` 须为指向 `.agents/skills/<name>` 的符号链接；缺失或不一致报 FAIL，按提示重跑 `npx skills add ./skills/<name> -p -y` 修复 |
-| **template 字段 schema** | `templates/*.md` 头部逐行 `key: value`，字段在允许集内，无重复、无未知；`ready` 仅 `quiet`；`paste_gap_ms` 非负整数；正文非空；`command` 存在；并与 HC 实际模板目录做内容比对（不一致报 WARN，不报 FAIL） |
+| **template 字段 schema** | `templates/*.md` 头部逐行 `key: value`，字段在允许集内，无重复、无未知；`ready` 仅 `quiet`；`paste_gap_ms` 非负整数；正文非空；`command` 存在且为可移植短命令（非路径、无平台后缀，否则 FAIL）；并与 HC 实际模板目录做内容比对（不一致报 WARN，不报 FAIL） |
 | **app JSON 可解析** | `app/` 下所有 `.json` 递归 `JSON.parse`；任一解析失败即 FAIL |
 | **wiki 链接与 index 完整性** | `wiki/` 内 Markdown 相对链接的目标文件存在；`wiki/index.md` 列出所有页面 |
 | **锁文件与入口** | 检查 `skills-lock.json` 的版本、条目字段与源路径；检查 `AGENTS.md` 非空且引用 `wiki/index.md` |
