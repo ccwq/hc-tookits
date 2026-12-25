@@ -406,6 +406,26 @@ node skills/hc-helper/scripts/create-template.mjs --config <配置.json> --out-d
 - 整目录链接不排除 `README.md`。2026-12-16 / Windows / `hc 0.1.23` 实测：系统 junction 跨卷指向仓库后，`pi`、`qo-infoer` 仍可识别，`README` 被列为无效模板；未启动任何 Agent。
 - 通过系统路径写入会改到仓库真源；建链后直接编辑仓库 `templates/`，不再向同一链接目录复制导出。
 
+### 3.9 一键初始化（`npm run setup`）
+
+2026-12-25 新增 `scripts/setup.mjs`（`npm run setup`）：一条命令完成「环境预检 → 关联全局 hc 模板目录 → 安装 `hc-helper` Skill」，供克隆本仓后配置初始化使用。
+
+```sh
+npm run setup                # 交互终端：逐项 y/N 确认后执行
+npm run setup -- --dry-run   # 只预览，不写入
+npm run setup -- --yes       # 跳过确认（非 TTY 环境必须加此参数才写入）
+npm run setup -- --copy      # 模板步骤改用复制导出（默认整目录链接）
+npm run setup -- --project   # Skill 装到当前项目（默认 -g 全局）
+```
+
+- **预检不阻断**：只读报告平台、全局模板目录状态、`hc` / `npx` 可用性与 HC 会话状态；未装 hc、不在 HC 会话内均不阻断后续步骤。
+- **模板步骤**：默认调用 `syncTemplates`（§3.8 整目录链接 + `.backup/tpl-<时间戳>/` 备份）；`--copy` 调用 `scripts/export-assets.mjs templates --write --yes --target <dir>`；目标已链接到仓库时拒绝复制导出，避免写回真源；不替换其他链接或非目录。
+- **Skill 步骤**：执行 `npx skills add ccwq/hc-tookits/skills/hc-helper -g -y`（`--project` 时用 `-p`）。
+- **交互与门禁**：交互终端逐项询问 y/N；非 TTY（CI / 管道）默认只预览，加 `--yes` 才写入；`--dry-run` 强制只预览。
+- **失败策略**：步骤独立执行，单步失败不影响其他步骤，最后汇总；有失败时退出码非 0。
+- **范围**：不处理为空的 app 侧资产，不要求 HC 会话，不启动/重启 Core。
+- 测试：`node --test scripts/setup.test.mjs`（7 个用例，中文 GWT 注释）。
+
 ---
 
 ## 4. App 侧资产规约

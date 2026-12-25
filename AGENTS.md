@@ -13,7 +13,7 @@
 | 路径 | 职责 |
 |---|---|
 | `skills/<name>/` | skill 唯一真源；`.agents/`、`.claude/`、`.qoder/` 下的 `skills/<name>` 须为直指真源的 Windows junction，分发路径不入 Git。 |
-| `templates/`、`app/` | template 与 app 资产真源。导出只复制；模板整目录建链另用 [`sync-templete`](wiki/asset-specs.md#38-整目录链接)。 |
+| `templates/`、`app/` | template 与 app 资产真源。导出只复制；模板整目录建链另用 [`sync-templete`](wiki/asset-specs.md#38-整目录链接)；克隆后一站式初始化用 `npm run setup`（[§3.9](wiki/asset-specs.md#39-一键初始化npm-run-setup)）。 |
 | `scripts/`、`wiki/` | 仓库工具与跨会话记忆；入口、用法与史料见 wiki 索引。 |
 
 ## 收工前

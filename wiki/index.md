@@ -126,5 +126,5 @@
 | `skills/` | skill 唯一真源；`.agents/`、`.claude/`、`.qoder/` 下同名目录是指向它的 Windows junction，见[分发规约](asset-specs.md#21-唯一真源)。 |
 | `templates/` | template 真源；每个模板一个 `.md`，与 HC 原生同格式。 |
 | `app/` | herdr-app 侧资产真源；镜像 `~/.config/herdr-app/` 布局。 |
-| `scripts/` | 仓库工具：`detect-env.mjs`（环境探针，`--json` 输出机器可读结果）、`export-assets.mjs`（资产导出）、`validate-all.mjs`（[只读校验](asset-specs.md#5-资产校验仓库级-scriptsvalidate-allmjs)）。 |
+| `scripts/` | 仓库工具：`setup.mjs`（[配置初始化](asset-specs.md#39-一键初始化npm-run-setup)：预检 + 模板目录关联 + Skill 安装）、`detect-env.mjs`（环境探针，`--json` 输出机器可读结果）、`export-assets.mjs`（资产导出）、`sync-templete.mjs`（[整目录链接](asset-specs.md#38-整目录链接)）、`validate-all.mjs`（[只读校验](asset-specs.md#5-资产校验仓库级-scriptsvalidate-allmjs)）。 |
 | `skills-lock.json` | skill 清单与哈希（`version: 2`）。 |
