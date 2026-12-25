@@ -97,7 +97,7 @@ exit=124
 | 短地址 | `t7` | `t` + 十六进制地址。本机当前 agent 所在终端是 `t1f9` |
 | 长地址 | `t1b` | 同上，十六进制可含字母，位数不定 |
 | 名字 | `review` | `hc run --name` 指定的名称，live 终端内唯一 |
-| 跨机 | `machine/t7` | 远端机器地址，如 `10.6.8.14/t1` |
+| 跨机 | `machine/t7` | 远端机器地址，如 `<remote-host>/t1` |
 
 名称寻址只在 live 终端内唯一；地址寻址跨机器通用。
 
@@ -112,7 +112,7 @@ exit=124
 ```powershell
 hc get t7            # 明确寻址
 hc get review        # 名字寻址
-hc get 10.6.8.14/t1  # 跨机寻址
+hc get <remote-host>/t1  # 跨机寻址
 hc get               # 自动选；候选不唯一则 exit 7
 ```
 
@@ -150,7 +150,7 @@ hc run [OPTIONS] [ARGV]...
 `--json` 输出样本（`RunResult` = Terminal + `output` + `wait`）：
 
 ```json
-{"address":"t1fj","agent":"ping","cwd":"E:/project/hc-tookits","name":"probe-json-1",
+{"address":"t1fj","agent":"ping","cwd":"<repo>","name":"probe-json-1",
  "output":"\nPinging 127.0.0.1 with 32 bytes of data:\nReply from 127.0.0.1: bytes=32 time<1ms TTL=128\n…",
  "parent":"t1f9","state":"live","turn":0,
  "wait":{"children":[],"ended":true,"exit_code":0,"reason":"exit","signal":null,"status":null,"terminal":"t1fj","turn":0}}
@@ -179,9 +179,9 @@ hc ls [OPTIONS]
 
 ```json
 {"hidden_finished":0,
- "machines":[{"name":"10.6.8.14","state":"connected"}],
+ "machines":[{"name":"<remote-host>","state":"connected"}],
  "terminals":[
-  {"address":"t57","agent":"C:\\Program Files\\PowerShell\\7\\pwsh.exe","cwd":"E:\\project\\yh-construction-land","name":"hr-resume-test-20261123","state":"live","turn":0},
+  {"address":"t57","agent":"C:\\Program Files\\PowerShell\\7\\pwsh.exe","cwd":"<project>","name":"hr-resume-test-20261123","state":"live","turn":0},
   {"address":"t17x","agent":"pwsh","cwd":"…","name":"admin-a9-fix","parent":"t12q","reason":"stopped_by_restart","state":"finished","turn":1,"where":"tr-ui-skills / 1"},
   {"address":"t199","agent":"claude-code","cwd":"…","exit_code":1,"reason":"killed","state":"finished","turn":1,"where":"tr-ui-skills / 2"}]}
 ```
@@ -190,10 +190,10 @@ hc ls [OPTIONS]
 
 ```
                  NAME                     AGENT                                   WHERE                            STATUS
-○ t57            hr-resume-test-20261123  C:\Program Files\PowerShell\7\pwsh.exe  E:\project\yh-construction-land  running
+○ t57            hr-resume-test-20261123  C:\Program Files\PowerShell\7\pwsh.exe  <project>  running
 ● t106                                    claude-code                             tr-ui-skills / 1                 working
 ○ └─ t17x        admin-a9-fix             pwsh                                    tr-ui-skills / 1                 ended
-○ 10.6.8.14/t1                            bash                                    home / main                      running
+○ <remote-host>/t1                            bash                                    home / main                      running
 ```
 
 - `○` = 该终端无 agent 状态上报；`●` = agent 有 status。
@@ -216,11 +216,11 @@ hc get [TERMINAL]
 
 ```json
 {"address":"t1f9","argv":["C:\\Program Files\\PowerShell\\7\\pwsh.exe","-NoExit","-Command","…"],
- "cols":89,"created_ms":1797388767700,"cwd":"E:\\project\\hc-tookits","die_with_parent":false,
+ "cols":89,"created_ms":1797388767700,"cwd":"<repo>","die_with_parent":false,
  "exit_code":null,"finished_ms":null,
- "foreground":{"argv":["C:\\WINDOWS\\system32\\cmd.exe","/c","…\\w.bat cc"],"cwd":"E:\\project\\hc-tookits","name":"cmd.exe","pid":48780},
+ "foreground":{"argv":["C:\\WINDOWS\\system32\\cmd.exe","/c","…\\w.bat cc"],"cwd":"<repo>","name":"cmd.exe","pid":48780},
  "identity":"ghostty 1.3.2-dev","keep":true,
- "labels":{"claude.cwd":"E:\\project\\hc-tookits","claude.resume":"6ca41fa9-…","herdr.seen":"6","herdr.space":"sp196…","where":"hc-tookits / 1"},
+ "labels":{"claude.cwd":"<repo>","claude.resume":"6ca41fa9-…","herdr.seen":"6","herdr.space":"sp196…","where":"hc-tookits / 1"},
  "name":null,"notify":true,"parent":null,"pid":77568,"reason":null,
  "records":{"a0323ede…":{"app":"claude-code","state":"working","title":"Write CLI ref + asset specs wiki pages"}},
  "reported":true,"rm":false,"rows":98,"screen":"exact","signal":null,"state":"live",
@@ -394,7 +394,7 @@ hc kill [TERMINAL]
 
 ```json
 {"address":"t1fh","argv":["ping","-n","30","127.0.0.1"],"cols":200,"created_ms":1797390793943,
- "cwd":"E:/project/hc-tookits","die_with_parent":true,"exit_code":1,"finished_ms":1797390798977,
+ "cwd":"<repo>","die_with_parent":true,"exit_code":1,"finished_ms":1797390798977,
  "identity":"ghostty 1.3.2-dev","keep":false,"labels":{"where":"hc-tookits / 1"},"name":"probe-t3",
  "notify":false,"parent":"t1f9","pid":74156,"reason":"killed","reported":false,"rm":false,"rows":120,
  "screen":"exact","signal":null,"state":"finished","status":null,"status_ms":null,"template":null,
@@ -595,9 +595,9 @@ hc server [OPTIONS] <COMMAND>
 子命令 `start` / `stop` / `status` / `restart`，统一 flag `--json`。
 
 ```json
-{"core":{"id":"7db03462ea283324ac8414c3ba092713","name":"rj-tr48"},"finished":10,
- "holder":{"current":true,"instance":"0cc53c035d9cb5ff7f40fbf7f53a1dc7","pid":39628,"terminals":28},
- "holders":[{"current":true,"instance":"0cc53c035d9cb5ff7f40fbf7f53a1dc7","pid":39628,"terminals":28}],
+{"core":{"id":"7db03462…","name":"<host>"},"finished":10,
+ "holder":{"current":true,"instance":"0cc53c03…","pid":39628,"terminals":28},
+ "holders":[{"current":true,"instance":"0cc53c03…","pid":39628,"terminals":28}],
  "installed_by":null,"keeps_running_after_logout":null,"live":28,"logout_linger_user":null,
  "pid":35260,"uptime_ms":351961154,"version":"0.1.23"}
 ```
@@ -637,9 +637,9 @@ hc machine [OPTIONS] <COMMAND>
 `add` 的 flag：`--via <COMMAND>`（不用 ssh，用别的命令）、`--temp`（标记为短命沙箱）、`--install`（自动在远端复制 hc）、`--name <NAME>`、`--session <SESSION>`。
 
 ```json
-{"machines":[{"host":"ccwq-standard-pc-i440fx-piix-199","id":"694282c6a4f255298de3f1322f5c836f",
- "keeps_running_after_logout":true,"logout_linger_user":"ccwq","name":"10.6.8.14","session":null,
- "state":"connected","target":"ccwq@10.6.8.14","temporary":false,"version":"0.1.23","via":false}]}
+{"machines":[{"host":"<host-id>","id":"694282c6…",
+ "keeps_running_after_logout":true,"logout_linger_user":"<user>","name":"<remote-host>","session":null,
+ "state":"connected","target":"<user>@<remote-host>","temporary":false,"version":"0.1.23","via":false}]}
 ```
 
 `Machine` required：`name target id host version`；`MachineView` 另加 `state since_ms why`。
@@ -661,7 +661,7 @@ hc connect [OPTIONS]
 
 ```
 > printf '{"jsonrpc":"2.0","id":1,"method":"hello","params":{}}\n' | hc connect
-{"id":1,"jsonrpc":"2.0","result":{"core":{"id":"7db03462…","name":"rj-tr48"},
+{"id":1,"jsonrpc":"2.0","result":{"core":{"id":"7db03462…","name":"<host>"},
  "features":["framed","attach","events","status","shell","resize_notifications","automatic_input","restart_environment","put_chunks"],
  "framed":false,"generation":1,…,"methods":["hello","server.status",…],"version":"0.1.23"}}
 ```
@@ -694,7 +694,7 @@ hc schema [OPTIONS]
 | 项 | 值 |
 |---|---|
 | 协议 | **JSON-RPC 2.0，每行一条消息**；`hello` 之后可切 framed 模式 |
-| Windows socket | 命名管道 `\\.\pipe\herdr-core-<user>-<session>.sock`（本机：`\\.\pipe\herdr-core-Administrator-default.sock`） |
+| Windows socket | 命名管道 `\\.\pipe\herdr-core-<user>-<session>.sock`（本机：`\\.\pipe\herdr-core-<user>-default.sock`） |
 | stdin/stdout | `hc connect` 走同一协议，供 `ssh box hc connect` |
 | `info` | `{"title":"herdr-core","version":"0.1.23","license":{"name":"Apache-2.0"}}` |
 | OpenRPC | `"1.3.2"` |
@@ -800,7 +800,7 @@ rpc.discover
 
 ```json
 {"jsonrpc":"2.0","method":"event","params":{"data":{"address":"t1fs","argv":["ping","-n","2","127.0.0.1"],…,"labels":{"probe":"y"},"name":"probe-c",…},"seq":23428,"terminal":"t1fs","type":"created"}}
-{"jsonrpc":"2.0","method":"event","params":{"data":{"argv":["C:\\Windows\\system32\\ping.EXE","-n","2","127.0.0.1"],"cwd":"E:/project/hc-tookits","name":"ping.EXE","pid":74148},"seq":23429,"terminal":"t1fs","type":"foreground"}}
+{"jsonrpc":"2.0","method":"event","params":{"data":{"argv":["C:\\Windows\\system32\\ping.EXE","-n","2","127.0.0.1"],"cwd":"<repo>","name":"ping.EXE","pid":74148},"seq":23429,"terminal":"t1fs","type":"foreground"}}
 {"jsonrpc":"2.0","method":"event","params":{"data":{"labels":{"probe":"y","where":"hc-tookits / 1"}},"seq":23430,"terminal":"t1fs","type":"labels"}}
 {"jsonrpc":"2.0","method":"event","params":{"data":{"exit_code":0,"finished_ms":1797390975052,"reason":"exited","signal":null},"seq":23431,"terminal":"t1fs","type":"finished"}}
 ```

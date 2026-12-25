@@ -1,6 +1,6 @@
 ---
 description: Claude Code 工程实施模板：隔离 worktree 内 YOLO 权限，适合已明确授权的本地开发、测试与复核
-command: C:/Users/Administrator/.local/bin/claude.exe --dangerously-skip-permissions
+command: claude --dangerously-skip-permissions
 ---
 # Claude Code 工程实施
 

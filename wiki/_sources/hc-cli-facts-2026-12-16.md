@@ -10,14 +10,14 @@
 
 | 项 | 值 |
 |---|---|
-| `hc` 可执行 | `C:\Users\Administrator\AppData\Local\Programs\herdr-core\hc.exe` |
+| `hc` 可执行 | `C:\Users\<user>\AppData\Local\Programs\herdr-core\hc.exe` |
 | `hc --version` | `hc 0.1.23` |
-| `herdr-app` 可执行 | `C:\Users\Administrator\AppData\Local\Programs\herdr-app\herdr-app.exe` |
+| `herdr-app` 可执行 | `C:\Users\<user>\AppData\Local\Programs\herdr-app\herdr-app.exe` |
 | `herdr-app --skill` | 228 行 |
 | `hc --skill` | 335 行（官方手册，随版本更新） |
-| core 运行时状态目录 | `C:\Users\Administrator\AppData\Local\herdr-core\default\`（含 `core.json` `core.lock` `core.log` `docs.json` `holder.log` `machines.json` `peers.json` `terminals.json` `screens/` `execs/` `files/`） |
-| 旧版 herdr（非 core） | `C:\Users\Administrator\AppData\Roaming\herdr\`（`config.toml` 仅 `onboarding = false`）；`C:\Users\Administrator\.herdr\packages\standalone\releases\0.9.5-x86_64-pc-windows-msvc\herdr.exe` |
-| herdr-resume 集成 | `C:\Users\Administrator\AppData\Local\herdr-resume\hook.ps1` |
+| core 运行时状态目录 | `C:\Users\<user>\AppData\Local\herdr-core\default\`（含 `core.json` `core.lock` `core.log` `docs.json` `holder.log` `machines.json` `peers.json` `terminals.json` `screens/` `execs/` `files/`） |
+| 旧版 herdr（非 core） | `C:\Users\<user>\AppData\Roaming\herdr\`（`config.toml` 仅 `onboarding = false`）；`C:\Users\<user>\.herdr\packages\standalone\releases\0.9.5-x86_64-pc-windows-msvc\herdr.exe` |
+| herdr-resume 集成 | `C:\Users\<user>\AppData\Local\herdr-resume\hook.ps1` |
 
 > ⚠️ **区分**：`herdr`（旧终端复用器）与 `herdr-core`（`hc`）是两个产品。`hc --skill` 手册首行即声明："It is not `herdr`, the older terminal multiplexer."
 
@@ -27,10 +27,10 @@
 
 | 命令 | PATH 命中 | 原生入口 | 能否直接 spawn |
 |---|---|---|---|
-| `claude` | Volta shim（`claude.ps1` / `claude.cmd` / 无扩展名 sh 脚本） | `C:\Users\Administrator\.local\bin\claude.exe`（版本 `2.1.296 (Claude Code)`，已验证） | **只有原生 `claude.exe` 可以**。Node `spawnSync` 对无扩展名文件报 ENOENT |
-| `codex` | `C:\Users\Administrator\AppData\Local\Volta\tools\image\node\24.11.0\codex.cmd` | 无 | 否（`.cmd` shim） |
+| `claude` | Volta shim（`claude.ps1` / `claude.cmd` / 无扩展名 sh 脚本） | `C:\Users\<user>\.local\bin\claude.exe`（版本 `2.1.296 (Claude Code)`，已验证） | **只有原生 `claude.exe` 可以**。Node `spawnSync` 对无扩展名文件报 ENOENT |
+| `codex` | `C:\Users\<user>\AppData\Local\Volta\tools\image\node\24.11.0\codex.cmd` | 无 | 否（`.cmd` shim） |
 | `qoder` | **PATH 上完全不存在** | — | — |
-| `qoderclicn` | `C:\Users\Administrator\AppData\Local\Volta\tools\image\node\24.11.0\qoderclicn.cmd` | 无 | 否（`.cmd` shim） |
+| `qoderclicn` | `C:\Users\<user>\AppData\Local\Volta\tools\image\node\24.11.0\qoderclicn.cmd` | 无 | 否（`.cmd` shim） |
 
 ⚠️ **`qoder` 与 `qoderclicn` 是两个不同的可执行名。** 仓库模板 `templates/qo-infoer.md` 的 `command` 用的是 **`qoderclicn`**，而 `qoder` 本身不在 PATH 上——只探 `qoder` 会漏报可用入口。`detect-env.mjs` 已同时探测两者。
 
@@ -43,8 +43,8 @@
 | 变量 | 实测值 | 语义 |
 |---|---|---|
 | `HC_TERMINAL_ID` | `t1f9` | **当前 Agent 自己所在的终端地址**。形态 `t` + 十六进制地址。 |
-| `HC_SCOPE` | `0-dc1c1c6a761c5843f6c994cd6a217cbd` | 终端间互相寻址的 scope（`0-<32位hex>`） |
-| `HC_TERMINAL_SOCKET` | `\\.\pipe\herdr-core-Administrator-default.sock` | Windows 命名管道 |
+| `HC_SCOPE` | `0-<32-hex>` | 终端间互相寻址的 scope（`0-<32位hex>`） |
+| `HC_TERMINAL_SOCKET` | `\\.\pipe\herdr-core-<user>-default.sock` | Windows 命名管道 |
 
 > 📌 **判定规则（来自全局 CLAUDE.md，已固化）**：`HC_TERMINAL_ID` 为空 ⇒ 无 HC 会话 ⇒ 禁用 herdr 诸特性，改用普通 subagent 或主代理。
 > 📌 **本机现状**：非空（`t1f9`），故 herdr 特性可用。
@@ -109,9 +109,9 @@ hc exec --json echo hi  → exit 1, {"error":{"kind":"spawn_failed","message":"c
 `hc ls --all --json`：
 ```json
 {"hidden_finished":0,
- "machines":[{"name":"10.6.8.14","state":"connected"}],
+ "machines":[{"name":"<remote-host>","state":"connected"}],
  "terminals":[
-  {"address":"t57","agent":"C:\\Program Files\\PowerShell\\7\\pwsh.exe","cwd":"E:\\project\\yh-construction-land","name":"hr-resume-test-20261123","state":"live","turn":0},
+  {"address":"t57","agent":"C:\\Program Files\\PowerShell\\7\\pwsh.exe","cwd":"<project>","name":"hr-resume-test-20261123","state":"live","turn":0},
   {"address":"t17x","agent":"pwsh","cwd":"...","name":"admin-a9-fix","parent":"t12q","reason":"stopped_by_restart","state":"finished","turn":1,"where":"tr-ui-skills / 1"},
   {"address":"t199","agent":"claude-code","cwd":"...","exit_code":1,"reason":"killed","state":"finished","turn":1,"where":"tr-ui-skills / 2"}]}
 ```
@@ -128,8 +128,8 @@ Terminal 对象可选键：`address agent cwd name parent reason state status tu
 
 `hc server status --json`（实测）：
 ```json
-{"core":{"id":"7db03462ea283324ac8414c3ba092713","name":"rj-tr48"},"finished":10,
- "holder":{"current":true,"instance":"0cc53c035d9cb5ff7f40fbf7f53a1dc7","pid":39628,"terminals":28},
+{"core":{"id":"7db03462…","name":"<host>"},"finished":10,
+ "holder":{"current":true,"instance":"0cc53c03…","pid":39628,"terminals":28},
  "holders":[{"current":true,"instance":"…","pid":39628,"terminals":28}],
  "installed_by":null,"keeps_running_after_logout":null,"live":28,"logout_linger_user":null,
  "pid":35260,"uptime_ms":351961154,"version":"0.1.23"}
@@ -139,15 +139,15 @@ Terminal 对象可选键：`address agent cwd name parent reason state status tu
 `hc ls --all --table`（实测）：
 ```
                  NAME                     AGENT                                   WHERE                            STATUS
-○ t57            hr-resume-test-20261123  C:\Program Files\PowerShell\7\pwsh.exe  E:\project\yh-construction-land  running
+○ t57            hr-resume-test-20261123  C:\Program Files\PowerShell\7\pwsh.exe  <project>  running
 ● t106                                    claude-code                             tr-ui-skills / 1                 working
 ○ └─ t17x        admin-a9-fix             pwsh                                    tr-ui-skills / 1                 ended
 ○ └─ t19p        iat-clean3               claude                                  tr-ui-skills / 1                 exit 126
-○ 10.6.8.14/t1                            bash                                    home / main                      running
+○ <remote-host>/t1                            bash                                    home / main                      running
 ```
 - `○` = 无 agent 状态上报；`●` = agent 有 status；`└─` 缩进 = 子终端（有 parent）。
 - STATUS 文本：`running working done idle blocked ended exit N`
-- 实测规模：`hc ls --all` 共 66 条（本地 38 + 远端 `10.6.8.14` 28）；`hidden_finished: 0`。
+- 实测规模：`hc ls --all` 共 66 条（本地 38 + 远端 `<remote-host>` 28）；`hidden_finished: 0`。
 
 ### 3.5 `wait` 的 `--output` / `--children`
 - `--output <TEXT>`：**只匹配 wait 开始之后打印的内容**（程序而非 agent 适用）。"Blocked, error or exit end it too."
@@ -168,7 +168,7 @@ Terminal 对象可选键：`address agent cwd name parent reason state status tu
 ## 4. 模板机制（2026-12-16 实测）
 
 ### 4.1 磁盘位置
-- **本机实际**：`C:\Users\Administrator\AppData\Roaming\herdr-core\templates\qo-infoer.md`
+- **本机实际**：`C:\Users\<user>\AppData\Roaming\herdr-core\templates\qo-infoer.md`
 - **手册声明**：`~/.config/herdr-core/templates/<name>.md`
 - ⚠️ **本地差异**：Windows 上 `%APPDATA%\herdr-core\templates\` 才是真实位置；`~/.config/herdr-core/` **在本机不存在**，`%APPDATA%\herdr-core\config.toml` 也不存在（用默认值 `wait_timeout=180`、`draft_wait=60`、notes 开启）。
 - **同内容双份**（2026-12-16 11:20 复核）：仓库 `templates/qo-infoer.md` 与已安装版 `%APPDATA%\herdr-core\templates\qo-infoer.md` **md5 完全相同**（`A871584778066D519C936563136D0EAA`，各 1802 B）。已安装版 mtime 10:46:40，早于仓库建库。
@@ -240,7 +240,7 @@ command: qoderclicn --permission-mode bypass_permissions
 
 ## 7. herdr-app 家目录（2026-12-16 实测）
 
-根目录：`C:\Users\Administrator\.config\herdr-app\`
+根目录：`C:\Users\<user>\.config\herdr-app\`
 
 | 路径 | 内容 |
 |---|---|
@@ -262,7 +262,7 @@ command: qoderclicn --permission-mode bypass_permissions
 ## 8. 本仓库现状（2026-12-16 实测）
 
 ```
-E:\project\hc-tookits\
+<repo>\
 ├── .agents/skills/hc-template-creator/   ← 真实目录（当前被 junction 指向）
 ├── .claude/skills/hc-template-creator     ← JUNCTION → .agents/skills/hc-template-creator
 ├── .qoder/skills/hc-template-creator      ← JUNCTION → .agents/skills/hc-template-creator
@@ -298,11 +298,11 @@ E:\project\hc-tookits\
 
 | 路径 | 用途 |
 |---|---|
-| `C:\Users\Administrator\.claude\herdr-README.md`（4305 B） | **全局 herdr 使用规约**：worker 定义与调度优先级；`ha`/`hc`/`herdr agent` 名匹配规则（先 `pane.rename`，次取 agent 自报 title，匹配不唯一则问）；只清理己方终端（`hc kill`/`hc rm`）；先用 `hc templates` 查同名模板，否则 `hc run --bg --name <名称> --cwd <路径> -- <CLI> <CLI 参数>`；Windows Claude Code 派发（优先原生 `claude.exe`，`--model` 不用 `--provider`，`unrecognized_model` 不单判失败，用 `--output-format stream-json --verbose` 核对 `message.model`）；长任务 L1/L2/L3 分级、期限预算、交接 `handoff.md`、验收门禁 |
-| `C:\Users\Administrator\.claude\hooks\herdr-agent-state.ps1` | herdr 集成 hook（`HERDR_ENV=1` 且 `HERDR_PANE_ID` 非空时 SessionStart 上报 agent_id） |
-| `C:\Users\Administrator\AppData\Local\herdr-resume\hook.ps1` | herdr-resume 集成 hook |
-| `C:\Users\Administrator\.claude\settings.json` | 引用上述两个 hook |
-| `C:\Users\Administrator\.qoder-cn\memory\{feedback-herdr-agent-name-resolution.md,reference-herdr-agent-orchestration.md}` | qoder 侧 herdr 记忆 |
+| `C:\Users\<user>\.claude\herdr-README.md`（4305 B） | **全局 herdr 使用规约**：worker 定义与调度优先级；`ha`/`hc`/`herdr agent` 名匹配规则（先 `pane.rename`，次取 agent 自报 title，匹配不唯一则问）；只清理己方终端（`hc kill`/`hc rm`）；先用 `hc templates` 查同名模板，否则 `hc run --bg --name <名称> --cwd <路径> -- <CLI> <CLI 参数>`；Windows Claude Code 派发（优先原生 `claude.exe`，`--model` 不用 `--provider`，`unrecognized_model` 不单判失败，用 `--output-format stream-json --verbose` 核对 `message.model`）；长任务 L1/L2/L3 分级、期限预算、交接 `handoff.md`、验收门禁 |
+| `C:\Users\<user>\.claude\hooks\herdr-agent-state.ps1` | herdr 集成 hook（`HERDR_ENV=1` 且 `HERDR_PANE_ID` 非空时 SessionStart 上报 agent_id） |
+| `C:\Users\<user>\AppData\Local\herdr-resume\hook.ps1` | herdr-resume 集成 hook |
+| `C:\Users\<user>\.claude\settings.json` | 引用上述两个 hook |
+| `C:\Users\<user>\.qoder-cn\memory\{feedback-herdr-agent-name-resolution.md,reference-herdr-agent-orchestration.md}` | qoder 侧 herdr 记忆 |
 
-- 全局 `C:\Users\Administrator\.claude\skills\` 下**没有**任何 `hc`/`herdr` 命名的 skill（`hc-template-creator` 未装到全局）。
-- 全局 `C:\Users\Administrator\.claude\` 下**没有** `wiki/` 目录；`AGENTS.md` 仅 `plugins/marketplaces/planning-with-files/AGENTS.md` 一处（与 herdr 无关）。
+- 全局 `C:\Users\<user>\.claude\skills\` 下**没有**任何 `hc`/`herdr` 命名的 skill（`hc-template-creator` 未装到全局）。
+- 全局 `C:\Users\<user>\.claude\` 下**没有** `wiki/` 目录；`AGENTS.md` 仅 `plugins/marketplaces/planning-with-files/AGENTS.md` 一处（与 herdr 无关）。

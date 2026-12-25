@@ -60,8 +60,8 @@ export const inHc = (env = process.env) => Boolean(env.HC_TERMINAL_ID?.trim());
 | 变量 | 值 | 判定 |
 |---|---|---|
 | `HC_TERMINAL_ID` | `t1f9` | 非空 → herdr 可用 |
-| `HC_SCOPE` | `0-dc1c1c6a761c5843f6c994cd6a217cbd` | 跨终端寻址可用 |
-| `HC_TERMINAL_SOCKET` | `\\.\pipe\herdr-core-Administrator-default.sock` | server 可达 |
+| `HC_SCOPE` | `0-<32-hex>` | 跨终端寻址可用 |
+| `HC_TERMINAL_SOCKET` | `\\.\pipe\herdr-core-<user>-default.sock` | server 可达 |
 
 ---
 
@@ -130,7 +130,7 @@ echo "HC_SCOPE: ${HC_SCOPE:-<空>}"
 **期望输出样本**
 
 ```
-HC_SCOPE: 0-dc1c1c6a761c5843f6c994cd6a217cbd
+HC_SCOPE: 0-<32-hex>
 ```
 
 **异常输出样本**
@@ -163,7 +163,7 @@ echo "HC_TERMINAL_SOCKET: ${HC_TERMINAL_SOCKET:-<空>}"
 **期望输出样本**
 
 ```
-HC_TERMINAL_SOCKET: \\.\pipe\herdr-core-Administrator-default.sock
+HC_TERMINAL_SOCKET: \\.\pipe\herdr-core-<user>-default.sock
 ```
 
 **异常输出样本**
@@ -200,7 +200,7 @@ command -v hc && hc --version || echo "hc: NOT FOUND -> 降级 A"
 **期望输出样本**
 
 ```
-hc: C:\Users\Administrator\AppData\Local\Programs\herdr-core\hc.exe
+hc: C:\Users\<user>\AppData\Local\Programs\herdr-core\hc.exe
 hc 0.1.23
 ```
 
@@ -226,8 +226,8 @@ hc server status --json
 **期望输出样本**（2026-12-16 实测）
 
 ```json
-{"core":{"id":"7db03462ea283324ac8414c3ba092713","name":"rj-tr48"},"finished":10,
- "holder":{"current":true,"instance":"0cc53c035d9cb5ff7f40fbf7f53a1dc7","pid":39628,"terminals":28},
+{"core":{"id":"7db03462…","name":"<host>"},"finished":10,
+ "holder":{"current":true,"instance":"0cc53c03…","pid":39628,"terminals":28},
  "holders":[{"current":true,"instance":"…","pid":39628,"terminals":28}],
  "installed_by":null,"keeps_running_after_logout":null,"live":28,"logout_linger_user":null,
  "pid":35260,"uptime_ms":351961154,"version":"0.1.23"}
@@ -283,7 +283,7 @@ command -v claude.exe || ls -la "$HOME/.local/bin/claude.exe" 2>/dev/null || ech
 **期望输出样本**（2026-12-16 实测）
 
 ```
-claude.exe: C:\Users\Administrator\.local\bin\claude.exe
+claude.exe: C:\Users\<user>\.local\bin\claude.exe
 1.0.xxx (Claude Code)
 ```
 
@@ -295,7 +295,7 @@ claude.exe: NOT FOUND -> 降级 A
 
 **解读**
 
-- 同机上的 `Get-Command claude` 2026-12-16 命中的是 `C:\Users\Administrator\AppData\Local\Volta\tools\image\node\24.11.0\claude.ps1`——这是 Volta shim，**不可**用作派发入口。
+- 同机上的 `Get-Command claude` 2026-12-16 命中的是 `C:\Users\<user>\AppData\Local\Volta\tools\image\node\24.11.0\claude.ps1`——这是 Volta shim，**不可**用作派发入口。
 - 无原生安装时，只复用 `npx` 已有缓存；**不得**运行 `npx` 触发下载，也不要写死缓存或 Node 版本路径。
 - 首次使用该入口、或入口/路由/模型变更时，先在 Herdr 内以临时文件做一次最小读写验收。
 - 模型指定用 `--model` 传给 `claude.exe`，**不用** `--provider`。
@@ -306,8 +306,8 @@ claude.exe: NOT FOUND -> 降级 A
 
 | 来源 | 声明位置 | 本机（2026-12-16）是否成立 |
 |---|---|---|
-| `hc --skill` 官方手册 | `~/.config/herdr-core/templates/<name>.md` | ❌ **本机不存在**（`C:\Users\Administrator\.config\herdr-core\` 整个目录都没有） |
-| 本机实测 | `%APPDATA%\herdr-core\templates\qo-infoer.md` | ✅ 真实位置，即 `C:\Users\Administrator\AppData\Roaming\herdr-core\templates\` |
+| `hc --skill` 官方手册 | `~/.config/herdr-core/templates/<name>.md` | ❌ **本机不存在**（`C:\Users\<user>\.config\herdr-core\` 整个目录都没有） |
+| 本机实测 | `%APPDATA%\herdr-core\templates\qo-infoer.md` | ✅ 真实位置，即 `C:\Users\<user>\AppData\Roaming\herdr-core\templates\` |
 
 > 同时 `%APPDATA%\herdr-core\config.toml` 在本机**也不存在**；因此走默认值：`wait_timeout=180`、`draft_wait=60`、notes 开启。
 
@@ -364,8 +364,8 @@ done
 **期望输出样本**（2026-12-16 实测）
 
 ```
-C:\Users\Administrator\AppData\Roaming\herdr-core\templates	exists=True	writable=True
-C:\Users\Administrator\.config\herdr-core\templates	exists=False	writable=False
+C:\Users\<user>\AppData\Roaming\herdr-core\templates	exists=True	writable=True
+C:\Users\<user>\.config\herdr-core\templates	exists=False	writable=False
 ```
 
 **解读**
@@ -428,13 +428,13 @@ hc templates --json
 hc ls --all --json
 ```
 
-**期望输出样本**（节选自 2026-12-16 实测；本机共 66 条：本地 38 + 远端 `10.6.8.14` 28，`hidden_finished: 0`）
+**期望输出样本**（节选自 2026-12-16 实测；本机共 66 条：本地 38 + 远端 `<remote-host>` 28，`hidden_finished: 0`）
 
 ```json
 {"hidden_finished":0,
- "machines":[{"name":"10.6.8.14","state":"connected"}],
+ "machines":[{"name":"<remote-host>","state":"connected"}],
  "terminals":[
-  {"address":"t57","agent":"C:\\Program Files\\PowerShell\\7\\pwsh.exe","cwd":"E:\\project\\yh-construction-land","name":"hr-resume-test-20261123","state":"live","turn":0},
+  {"address":"t57","agent":"C:\\Program Files\\PowerShell\\7\\pwsh.exe","cwd":"<project>","name":"hr-resume-test-20261123","state":"live","turn":0},
   {"address":"t17x","agent":"pwsh","cwd":"...","name":"admin-a9-fix","parent":"t12q","reason":"stopped_by_restart","state":"finished","turn":1,"where":"tr-ui-skills / 1"},
   {"address":"t199","agent":"claude-code","cwd":"...","exit_code":1,"reason":"killed","state":"finished","turn":1,"where":"tr-ui-skills / 2"}]}
 ```
@@ -525,8 +525,8 @@ node scripts/detect-env.mjs
   "hcVersion": "0.1.23",
   "serverRunning": true,
   "terminalId": "t1f9",
-  "templateDir": "C:\\Users\\Administrator\\AppData\\Roaming\\herdr-core\\templates",
-  "appHome": "C:\\Users\\Administrator\\AppData\\Roaming\\herdr-core",
+  "templateDir": "C:\\Users\\<user>\\AppData\\Roaming\\herdr-core\\templates",
+  "appHome": "C:\\Users\\<user>\\AppData\\Roaming\\herdr-core",
   "verdict": "ready",
   "degrade": []
 }

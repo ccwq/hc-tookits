@@ -45,6 +45,6 @@ node ../scripts/validate-all.mjs
 
 | 文件 | 命令 | 说明 |
 |---|---|---|
-| [claude-ha-yolo.md](claude-ha-yolo.md) | `C:/Users/Administrator/.local/bin/claude.exe --dangerously-skip-permissions` | Claude Code 工程实施：适合已明确授权的本地开发、测试与复核 |
+| [claude-ha-yolo.md](claude-ha-yolo.md) | `claude --dangerously-skip-permissions` | Claude Code 工程实施：适合已明确授权的本地开发、测试与复核 |
 | [pi.md](pi.md) | `pi --perm yolo` | Pi 通用执行：在授权范围内自主调用工具 |
 | [qo-infoer.md](qo-infoer.md) | `qoderclicn --permission-mode bypass_permissions` | 联网检索工具人：只出结论、落盘后单行回传 |

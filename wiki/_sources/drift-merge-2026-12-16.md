@@ -54,7 +54,7 @@
    ```
 2. 四个 junction **全部重建**，统一指向 `skills/` 真源：
    ```
-   .agents/skills/hc-template-creator  → E:\project\hc-tookits\skills\hc-template-creator
+   .agents/skills/hc-template-creator  → <repo>\skills\hc-template-creator
    .claude/skills/hc-template-creator  → 同上
    .qoder/skills/hc-template-creator   → 同上
    .trae/skills/hc-template-creator    → 同上

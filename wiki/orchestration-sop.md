@@ -71,7 +71,7 @@ hc run --bg --name <名称> --cwd <路径> -- <CLI> <参数> "<首条任务>"
 **用已存在的模板**
 
 ```sh
-hc run --bg --name qo-infoer-2026-12-16 --cwd E:/project/hc-tookits -- qo-infoer "<首条任务正文>"
+hc run --bg --name qo-infoer-2026-12-16 --cwd <repo> -- qo-infoer "<首条任务正文>"
 ```
 
 模板启动语义：`terminal.run` 在 `argv[0]` 命中模板名时，启动该模板的 `command`，并在 agent 就绪后把**模板 body + 其余 argv** 作为首条消息发出。
@@ -79,15 +79,15 @@ hc run --bg --name qo-infoer-2026-12-16 --cwd E:/project/hc-tookits -- qo-infoer
 **手工拼 Windows Claude Code 入口**
 
 ```sh
-hc run --bg --name claude-impl-01 --cwd E:/project/hc-tookits -- \
-  "C:/Users/Administrator/.local/bin/claude.exe" --model claude-sonnet-4-5 "<首条任务正文>"
+hc run --bg --name claude-impl-01 --cwd <repo> -- \
+  "C:/Users/<user>/.local/bin/claude.exe" --model claude-sonnet-4-5 "<首条任务正文>"
 ```
 
 **Git Bash 下的等价写法**
 
 ```sh
-hc run --bg --name claude-impl-02 --cwd "E:/project/hc-tookits" -- \
-  "$(cygpath -w /c/Users/Administrator/.local/bin/claude.exe)" --model claude-sonnet-4-5 "实施 README 更新并落盘 diff"
+hc run --bg --name claude-impl-02 --cwd "<repo>" -- \
+  "$(cygpath -w /c/Users/<user>/.local/bin/claude.exe)" --model claude-sonnet-4-5 "实施 README 更新并落盘 diff"
 ```
 
 ### 2.4 派发纪律
