@@ -10,8 +10,8 @@
  * 检查组：
  *   1. skills/          SKILL.md 存在、frontmatter name/description、name 与目录名一致；
  *                       显式清单内 Skill 的 argument-hint 槽位骨架（复用 validate-skill.mjs）
- *   2. 分发 junction    受支持宿主的 skills/<name> 均为 junction
- *                       且 realpath 指向 skills/<name>（大小写不敏感比较）
+ *   2. skills-install   npx skills 安装布局：.agents/skills/<name> 副本与 skills/<name> 内容一致；
+ *                       .claude/skills/<name> 为指向 .agents/skills/<name> 的符号链接
  *   3. templates/       头部逐行 key: value（非 YAML）、字段白名单、command 必需、
  *                       正文非空；与 HC 实际模板目录同名文件比对内容（不一致 WARN）
  *   4. app/             递归所有 .json 全部 JSON.parse 成功
@@ -22,7 +22,7 @@
  *   7. AGENTS.md        存在、非空、引用 wiki/index.md
  *
  * 退出码：有 FAIL ⇒ 1；否则 0。
- * 只读：不修改任何文件、不创建 junction、不改配置。
+ * 只读：不修改任何文件、不运行 npx skills、不改配置。
  * 对当前仓库状态宽容处理缺失（照实报 FAIL，不放宽标准）。
  * 纯 Node 22+，零 npm 依赖，UTF-8。
  */
@@ -30,6 +30,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { SKILL_ARGUMENT_HINT_MANIFEST, validateArgumentHint } from './validate-skill.mjs';
 
@@ -37,7 +38,9 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
 const HOME = os.homedir();
 const IS_WIN = process.platform === 'win32';
-const DIST_ROOTS = ['.agents', '.claude', '.qoder'];
+// npx skills 在本仓的安装布局：.agents/skills/<name> 副本 + .claude/skills/<name> 符号链接
+const INSTALL_ROOT = '.agents';
+const LINK_ROOT = '.claude';
 
 // 模板 frontmatter 允许字段（与 skills/hc-helper/scripts/config-schema.mjs 一致）
 const TEMPLATE_ALLOWED_FIELDS = new Set(['description', 'command', 'ready', 'submit', 'stop', 'paste_gap_ms']);
@@ -51,7 +54,8 @@ const HELP_TEXT = `用法：node scripts/validate-all.mjs [选项]
 检查组：
   skills           SKILL.md 与 frontmatter（name/description、name 与目录名一致）、
                    显式清单内 Skill 的 argument-hint
-  junctions        ${DIST_ROOTS.join('/')} 分发链接指向 skills/<name>
+  skills-install   ${INSTALL_ROOT}/skills/<name> 副本与 skills/<name> 内容一致；
+                   ${LINK_ROOT}/skills/<name> 为指向 ${INSTALL_ROOT}/skills/<name> 的符号链接
   templates        头部逐行 key: value 格式、字段白名单、command 必需、正文非空、
                    与 HC 实际模板目录比对内容（不一致 WARN）
   app              递归解析所有 .json
@@ -138,7 +142,7 @@ function parseFrontmatter(text) {
 
 /**
  * 枚举 skills/ 下目录并分类：真 skill 名单 + 被排除的非 skill 目录。
- * checkSkills() 与 checkJunctions() 共用这一份判定，避免两处规则漂移。
+ * checkSkills() 与 checkSkillsInstall() 共用这一份判定，避免两处规则漂移。
  * 排除规则：隐藏目录（. 前缀）、node_modules、*-workspace（评测工作区，非 skill 定义）。
  * 返回 { skills: string[]（排序）, nonSkills: {name, reason}[] }；skills/ 不可读返回 null。
  */
@@ -226,7 +230,7 @@ function checkSkills() {
   return group;
 }
 
-// ---------------------------------------------------------------- 2. 分发 junction
+// ---------------------------------------------------------------- 2. skills-install
 
 /** Windows 路径比较（大小写不敏感，分隔符归一）。 */
 function samePath(a, b) {
@@ -236,61 +240,95 @@ function samePath(a, b) {
   return IS_WIN ? na.toLowerCase() === nb.toLowerCase() : na === nb;
 }
 
-function checkJunctions() {
-  const group = newGroup('junctions');
+/** 递归枚举目录内容（文件记 sha256，目录记 dir），用于比较副本与真源。 */
+function inventory(dir, prefix = '') {
+  const entries = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const abs = path.join(dir, entry.name);
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      entries.push([`${rel}/`, 'dir'], ...inventory(abs, rel));
+    } else if (entry.isFile()) {
+      entries.push([rel, createHash('sha256').update(fs.readFileSync(abs)).digest('hex')]);
+    } else {
+      entries.push([rel, 'other']);
+    }
+  }
+  return entries;
+}
+
+function compareEntries(sourceEntries, installedEntries) {
+  const sourceMap = new Map(sourceEntries);
+  const installedMap = new Map(installedEntries);
+  const missing = [...sourceMap.keys()].filter((key) => !installedMap.has(key));
+  const extra = [...installedMap.keys()].filter((key) => !sourceMap.has(key));
+  const changed = [...sourceMap.keys()].filter((key) => installedMap.has(key) && installedMap.get(key) !== sourceMap.get(key));
+  const brief = (list) => `${list.slice(0, 3).join('、')}${list.length > 3 ? '…' : ''}`;
+  const parts = [];
+  if (missing.length) parts.push(`缺 ${brief(missing)}`);
+  if (extra.length) parts.push(`多 ${brief(extra)}`);
+  if (changed.length) parts.push(`不同 ${brief(changed)}`);
+  return parts.join('；');
+}
+
+function checkSkillsInstall() {
+  const group = newGroup('skills-install');
   // 与 checkSkills() 共用同一份 skill 名单判定（排除 *-workspace 等非 skill 目录）
   const skillNames = listSkillNames();
   if (skillNames === null) {
-    fail(group, 'junction 基础', 'skills/ 目录不可读，无法枚举 skill 名');
+    fail(group, 'skills-install 基础', 'skills/ 目录不可读，无法枚举 skill 名');
     return group;
   }
   if (skillNames.length === 0) {
-    fail(group, 'junction 基础', 'skills/ 下无 skill 目录，分发 junction 无从检查');
+    fail(group, 'skills-install 基础', 'skills/ 下无 skill 目录，安装布局无从检查');
     return group;
   }
 
   for (const name of skillNames) {
     const expected = path.join(REPO_ROOT, 'skills', name);
-    for (const root of DIST_ROOTS) {
-      const linkPath = path.join(REPO_ROOT, root, 'skills', name);
-      const checkName = `${root}/skills/${name}`;
-      if (!fs.existsSync(linkPath)) {
-        // lstat 能探到悬空链接，existsSync 探不到，再用 lstat 复核
-        let lstatOk = false;
-        try {
-          lstatOk = Boolean(fs.lstatSync(linkPath).isSymbolicLink());
-        } catch { /* 不存在 */ }
-        if (lstatOk) {
-          fail(group, checkName, '链接存在但悬空（目标不可达）');
-        } else {
-          fail(group, checkName, `缺失（${root}/skills/ 下没有 ${name}）`);
-        }
-        continue;
-      }
-      let lstat;
+    const installed = path.join(REPO_ROOT, INSTALL_ROOT, 'skills', name);
+    const linkPath = path.join(REPO_ROOT, LINK_ROOT, 'skills', name);
+    const installName = `${INSTALL_ROOT}/skills/${name}`;
+    const linkName = `${LINK_ROOT}/skills/${name}`;
+
+    // 1) .agents/skills/<name>：npx skills 安装的副本目录，内容须与真源一致
+    const installedStat = fs.lstatSync(installed, { throwIfNoEntry: false });
+    if (!installedStat) {
+      fail(group, installName, `缺失（运行 npx skills add ./skills/${name} -p -y 或 npx skills install 恢复）`);
+    } else if (installedStat.isSymbolicLink() || !installedStat.isDirectory()) {
+      fail(group, installName, `不是 npx skills 安装的副本目录（链接或文件）；请删除后重跑 npx skills add ./skills/${name} -p -y`);
+    } else {
       try {
-        lstat = fs.lstatSync(linkPath);
+        const diff = compareEntries(inventory(expected), inventory(installed));
+        if (!diff) pass(group, installName, `副本与 skills/${name} 内容一致`);
+        else fail(group, installName, `副本与 skills/${name} 不一致（${diff}）；重跑 npx skills add ./skills/${name} -p -y 同步`);
       } catch (error) {
-        fail(group, checkName, `lstat 失败：${String(error?.message ?? error)}`);
-        continue;
+        fail(group, installName, `内容比对失败：${String(error?.message ?? error)}`);
       }
-      if (!lstat.isSymbolicLink()) {
-        fail(group, checkName, `不是 junction/symlink（lstat 判定普通目录或文件）`);
-        continue;
-      }
-      // realpath 解析真实目标
-      let real;
-      try {
-        real = fs.realpathSync(linkPath);
-      } catch (error) {
-        fail(group, checkName, `realpath 解析失败：${String(error?.message ?? error)}`);
-        continue;
-      }
-      if (!samePath(real, expected)) {
-        fail(group, checkName, `指向错误：实际指向 ${real}，期望 ${expected}`);
-      } else {
-        pass(group, checkName, `junction 正确 → ${real}`);
-      }
+    }
+
+    // 2) .claude/skills/<name>：指向 .agents/skills/<name> 的符号链接
+    const linkStat = fs.lstatSync(linkPath, { throwIfNoEntry: false });
+    if (!linkStat) {
+      fail(group, linkName, `缺失（应为指向 ${installName} 的符号链接；运行 npx skills add ./skills/${name} -p -y 恢复）`);
+      continue;
+    }
+    if (!linkStat.isSymbolicLink()) {
+      fail(group, linkName, `不是符号链接（lstat 判定普通目录或文件）；期望指向 ${installName}`);
+      continue;
+    }
+    let real;
+    try {
+      real = fs.realpathSync(linkPath);
+    } catch (error) {
+      fail(group, linkName, `realpath 解析失败：${String(error?.message ?? error)}`);
+      continue;
+    }
+    const expectedReal = fs.existsSync(installed) ? fs.realpathSync(installed) : path.resolve(installed);
+    if (!samePath(real, expectedReal)) {
+      fail(group, linkName, `指向错误：实际指向 ${real}，期望 ${expectedReal}`);
+    } else {
+      pass(group, linkName, `符号链接正确 → ${real}`);
     }
   }
   return group;
@@ -702,7 +740,7 @@ if (cli.help) {
 
 try {
   checkSkills();
-  checkJunctions();
+  checkSkillsInstall();
   checkTemplates();
   checkApp();
   checkWiki();

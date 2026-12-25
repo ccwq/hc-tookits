@@ -274,7 +274,9 @@ export async function setup(options = {}) {
   }
 
   async function runSkillStep() {
-    const args = ['skills', 'add', SKILL_SPEC, project ? '-p' : '-g', '-y'];
+    // 全局：从 GitHub 仓库安装；项目级：用仓库内真源本地安装（npx skills 管理仓库的统一方式）
+    const spec = project ? './skills/hc-helper' : SKILL_SPEC;
+    const args = ['skills', 'add', spec, project ? '-p' : '-g', '-y'];
     const commandText = `npx ${args.join(' ')}`;
     log(`命令：${commandText}`);
 
@@ -282,7 +284,7 @@ export async function setup(options = {}) {
       return { name: 'skill', status: 'preview', detail: `预览（${previewReason}），未执行：${commandText}` };
     }
     if (!yes) {
-      const ok = await confirm(`将安装 Skill（${project ? '项目级' : '全局 -g'}）：${commandText}\n确认执行？(y/N) `);
+      const ok = await confirm(`将安装 Skill（${project ? '项目级（本地 skills/hc-helper）' : '全局 -g'}）：${commandText}\n确认执行？(y/N) `);
       if (!ok) return { name: 'skill', status: 'skipped', detail: '用户未确认，跳过 Skill 安装' };
     }
 

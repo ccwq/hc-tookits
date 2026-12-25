@@ -4,7 +4,7 @@
 > 观测日期：2026-12-16 ｜ hc 版本：`hc 0.1.23` ｜ 平台：Windows 11 Pro 10.0.26300
 > 相关页：[命令速查](cli-reference.md) ｜ [环境检测](environment-detection.md) ｜ [派发 SOP](orchestration-sop.md) ｜ [决策记录](decisions.md) ｜ [索引](index.md)
 
-本页是「在 `E:\project\hc-tookits` 里新增或修改任何资产前必读」的规约页。
+本页是「在仓库内新增或修改任何资产前必读」的规约页。
 规约分四块：skill、分发、template、app 侧资产；末尾是仓库级校验。
 
 ---
@@ -65,7 +65,7 @@ compatibility: Node.js 22+；HC 识别需要 Herdr 会话和 hc CLI。实际启�
 
 - skill 目录名：`skills/<name>/`，`<name>` 为 kebab-case（小写字母、数字、连字符）。
 - `<name>` 与 `SKILL.md` frontmatter 的 `name` 字段一致。
-- 与其它 agent 生态同名时仍只用一套目录，靠分发链接（§2）暴露给不同宿主。
+- 与其它 agent 生态同名时仍只用一套目录，靠 `npx skills` 安装（§2）暴露给不同宿主。
 
 ### 1.4 测试约定
 
@@ -140,44 +140,39 @@ node --test skills/hc-helper/tests/environment.test.mjs
 
 ### 2.1 唯一真源
 
-**`skills/` 是 skill 的唯一真源。** 2026-12-16 停用 Trae 分发后，只在 `.agents/`、`.claude/`、`.qoder/` 下建立**指向 `skills/<name>/` 的 Windows junction**，不存独立副本。旧四路方案见[决策记录](decisions.md)。
+**`skills/` 是 skill 的唯一真源。** 2026-12-25 起，仓库内安装由 `npx skills` 统一管理，取代 2026-12-16 的 junction 方案（见[决策记录](decisions.md)）：
 
 ```
-skills/<name>/                 ← 真源
-.agents/skills/<name>/         ← junction → skills/<name>
-.claude/skills/<name>/         ← junction → skills/<name>
-.qoder/skills/<name>/          ← junction → skills/<name>
+skills/<name>/                  ← 真源（唯一手改处）
+.agents/skills/<name>/          ← npx skills 安装的副本目录（内容须与真源一致）
+.claude/skills/<name>           ← npx skills 创建的符号链接 → .agents/skills/<name>
 ```
 
-宿主从各自的分发入口发现 Skill；junction 让它们读取同一份真源，不必别处同步修改。
-
-`.gitignore` 排除这三个分发目录，`scripts/validate-all.mjs` 校验链接存在且指向正确。
+- 安装产物（`.agents/skills/`、`.claude/skills/`）不入 Git；克隆后运行 `npx skills install` 或 `npx skills add ./skills/<name> -p -y` 恢复。
+- 修改 `skills/<name>/` 后须重跑 `npx skills add ./skills/<name> -p -y` 同步副本并刷新 `skills-lock.json` 的 `computedHash`。
+- `.qoder/` 不再纳入仓库分发；旧 junction 已于 2026-12-25 移除。
+- `scripts/validate-all.mjs` 校验 `.agents/skills/<name>` 副本与真源内容一致、`.claude/skills/<name>` 为指向副本的符号链接。
 
 ### 2.2 新增一个 skill 的完整步骤
 
-```powershell
-# 1. 建真源目录
-New-Item -ItemType Directory -Force "E:\project\hc-tookits\skills\<name>"
+```sh
+# 1. 建真源目录 skills/<name>/，写 SKILL.md（frontmatter: name / description [/ compatibility]）与子目录
 
-# 2. 写 SKILL.md（frontmatter: name / description [/ compatibility]）与子目录
+# 2. 先跑该 skill 自测；新增或修改的测试用例前附中文 GWT 注释
 
-# 3. 建三个分发 junction（cmd 的 mklink /J 是建 junction，不是 symlink）
-cmd /c mklink /J "E:\project\hc-tookits\.agents\skills\<name>" "E:\project\hc-tookits\skills\<name>"
-cmd /c mklink /J "E:\project\hc-tookits\.claude\skills\<name>" "E:\project\hc-tookits\skills\<name>"
-cmd /c mklink /J "E:\project\hc-tookits\.qoder\skills\<name>"  "E:\project\hc-tookits\skills\<name>"
+# 3. 用 npx skills 安装并登记（更新 skills-lock.json 与 .agents/.claude 安装产物）
+npx skills add ./skills/<name> -p -y
 
-# 4. 登记 skills-lock.json
-# 5. 校验
-node E:\project\hc-tookits\scripts\validate-all.mjs
+# 4. 校验
+node scripts/validate-all.mjs
 ```
 
-要点（2026-12-16 从 `AGENTS.md` 归并；新增 skill 的验收与提交要求不变）：
-- 写好 `SKILL.md`、`references/`、`scripts/` 与 `tests/` 后，**先跑该 skill 自测，再建分发链接**。新增或修改的测试用例前附中文 GWT 注释。
-- 更新锁文件后，按本页 §5 校验。新增 skill 原规要求「全 PASS」方可提交；若有 `WARN`，虽退出码为 `0`，仍不等于全 PASS。若有新经验，先按 [wiki 写回约定](index.md#写回约定) 回写，再用 `gu`（`git-up`）提交。
-- 真源目录与链接的父目录须**先存在**，`mklink /J` 不建目录层级。
-- 建之前确认目标路径下**没有同名真实目录**——junction 建在真实目录上会失败或造成双份内容。
-- 2026-12-16 实测：`mklink /J` 建的 junction 在 `dir /AL` 下显示为 `<JUNCTION>`，`fsutil reparsepoint query` 报 `Reparse Tag Value : 0xa0000003`（Mount Point）。
-- 删除分发链接用 `cmd /c rmdir <junction>`（对 junction 用 `rm` 会删到真源内容，务必用 `rmdir`）。
+要点：
+- 写好 `SKILL.md`、`references/`、`scripts/` 与 `tests/` 后，**先跑该 skill 自测再安装**。新增或修改的测试用例前附中文 GWT 注释。
+- `npx skills add ./skills/<name> -p -y` 同时写入 `skills-lock.json`（`computedHash`、`source`，本仓 `sourceType: local`），并生成 `.agents/skills/<name>` 副本与 `.claude/skills/<name>` 符号链接；两者不入 Git。
+- 改 skill 后重跑同一命令同步；`node scripts/validate-all.mjs` 要求无 FAIL 才可提交（有 WARN 即使退出码 0 也不等于全 PASS）。若有新经验，先按 [wiki 写回约定](index.md#写回约定) 回写，再用 `gu`（`git-up`）提交。
+- 宿主安装（对外/跨机）用 README 中的 `npx skills add ccwq/hc-tookits/skills/<name>`。
+- 2026-12-16 的 junction 操作细节（`mklink /J`、`rmdir` 等）已不适用于当前分发，仅保留在[漂移合并记录](_sources/drift-merge-2026-12-16.md)作史料。
 
 ### 2.3 `skills-lock.json` schema
 
@@ -202,7 +197,9 @@ node E:\project\hc-tookits\scripts\validate-all.mjs
 
 新增 skill 时同步加一条。
 
-### 2.4 漂移事故与收敛（2026-12-16 已完成）
+### 2.4 漂移事故与收敛（2026-12-16 已完成，历史记录）
+
+> 2026-12-25 起仓库改用 `npx skills` 管理安装，junction 方案已退役（见 §2.1）；以下为 2026-12-16 的历史记录。
 
 2026-12-16 开工时仓库里有**两份互不相干的 skill 实体目录**：`skills/hc-template-creator` 与 `.agents/skills/hc-template-creator`，
 后者被 `.claude/` `.qoder/` `.trae/` 反向指向。两份内容同根不同源，3 个文件漂移：
@@ -216,10 +213,10 @@ node E:\project\hc-tookits\scripts\validate-all.mjs
 2026-12-16 11:17 实测确认收敛结果：
 
 ```
-E:\project\hc-tookits\.agents\skills\hc-template-creator  <JUNCTION> → E:\project\hc-tookits\skills\hc-template-creator
-E:\project\hc-tookits\.claude\skills\hc-template-creator  <JUNCTION> → E:\project\hc-tookits\skills\hc-template-creator
-E:\project\hc-tookits\.qoder\skills\hc-template-creator   <JUNCTION> → E:\project\hc-tookits\skills\hc-template-creator
-E:\project\hc-tookits\.trae\skills\hc-template-creator    <JUNCTION> → E:\project\hc-tookits\skills\hc-template-creator
+<repo>\.agents\skills\hc-template-creator  <JUNCTION> → <repo>\skills\hc-template-creator
+<repo>\.claude\skills\hc-template-creator  <JUNCTION> → <repo>\skills\hc-template-creator
+<repo>\.qoder\skills\hc-template-creator   <JUNCTION> → <repo>\skills\hc-template-creator
+<repo>\.trae\skills\hc-template-creator    <JUNCTION> → <repo>\skills\hc-template-creator
 ```
 
 事故细节与四个坑（git 跟随 junction 展开、锁文件哈希失配、Windows junction 的 `isSymbolicLink()` 返回 true、并发会话改同一目录）见
@@ -305,7 +302,7 @@ hc get <t> --json | ConvertFrom-Json | Select-Object -ExpandProperty first_messa
 | 位置 | 说明 |
 |---|---|
 | 仓库 `templates/` | 真源，随 git 管理 |
-| `%APPDATA%\herdr-core\templates\` | **Windows 实际位置**（2026-12-16 实测：`C:\Users\Administrator\AppData\Roaming\herdr-core\templates\qo-infoer.md`） |
+| `%APPDATA%\herdr-core\templates\` | **Windows 实际位置**（2026-12-16 实测：`C:\Users\<user>\AppData\Roaming\herdr-core\templates\qo-infoer.md`） |
 | `~/.config/herdr-core/templates/` | 手册声明的位置；2026-12-16 实测本机**不存在** |
 
 ⚠️ **本地差异**：Windows 上真实位置是 `%APPDATA%\herdr-core\templates\`。
@@ -415,12 +412,12 @@ npm run setup                # 交互终端：逐项 y/N 确认后执行
 npm run setup -- --dry-run   # 只预览，不写入
 npm run setup -- --yes       # 跳过确认（非 TTY 环境必须加此参数才写入）
 npm run setup -- --copy      # 模板步骤改用复制导出（默认整目录链接）
-npm run setup -- --project   # Skill 装到当前项目（默认 -g 全局）
+npm run setup -- --project   # Skill 用仓库本地 skills/hc-helper 装到当前项目（默认 -g 全局）
 ```
 
 - **预检不阻断**：只读报告平台、全局模板目录状态、`hc` / `npx` 可用性与 HC 会话状态；未装 hc、不在 HC 会话内均不阻断后续步骤。
 - **模板步骤**：默认调用 `syncTemplates`（§3.8 整目录链接 + `.backup/tpl-<时间戳>/` 备份）；`--copy` 调用 `scripts/export-assets.mjs templates --write --yes --target <dir>`；目标已链接到仓库时拒绝复制导出，避免写回真源；不替换其他链接或非目录。
-- **Skill 步骤**：执行 `npx skills add ccwq/hc-tookits/skills/hc-helper -g -y`（`--project` 时用 `-p`）。
+- **Skill 步骤**：默认执行 `npx skills add ccwq/hc-tookits/skills/hc-helper -g -y`；`--project` 时执行 `npx skills add ./skills/hc-helper -p -y`（仓库内本地真源，对应 §2.1 的统一管理）。
 - **交互与门禁**：交互终端逐项询问 y/N；非 TTY（CI / 管道）默认只预览，加 `--yes` 才写入；`--dry-run` 强制只预览。
 - **失败策略**：步骤独立执行，单步失败不影响其他步骤，最后汇总；有失败时退出码非 0。
 - **范围**：不处理为空的 app 侧资产，不要求 HC 会话，不启动/重启 Core。
@@ -432,7 +429,7 @@ npm run setup -- --project   # Skill 装到当前项目（默认 -g 全局）
 
 ### 4.1 家目录布局
 
-herdr-app 的家目录是 `~/.config/herdr-app/`（2026-12-16 实测：`C:\Users\Administrator\.config\herdr-app\`）：
+herdr-app 的家目录是 `~/.config/herdr-app/`（2026-12-16 实测：`C:\Users\<user>\.config\herdr-app\`）：
 
 ```
 ~/.config/herdr-app/
@@ -517,18 +514,18 @@ node scripts/export-assets.mjs app --write
 | 检查项 | 判定 |
 |---|---|
 | **skill frontmatter** | 每个 `skills/<name>/SKILL.md` 有合法 frontmatter；`name` 存在、kebab-case、与目录名一致；`description` 非空 |
-| **分发 junction 存在性与指向正确** | 校验 [§2.1](#21-唯一真源) 列出的三个宿主：`skills/<name>` 须为指向真源的 junction（reparse point）；指向错或退化为真实目录即报错 |
+| **npx skills 安装布局（2026-12-25 起）** | 校验 [§2.1](#21-唯一真源) 的安装产物：`.agents/skills/<name>` 须为副本目录且内容与 `skills/<name>` 一致（文件 sha256 比对）；`.claude/skills/<name>` 须为指向 `.agents/skills/<name>` 的符号链接；缺失或不一致报 FAIL，按提示重跑 `npx skills add ./skills/<name> -p -y` 修复 |
 | **template 字段 schema** | `templates/*.md` 头部逐行 `key: value`，字段在允许集内，无重复、无未知；`ready` 仅 `quiet`；`paste_gap_ms` 非负整数；正文非空；`command` 存在；并与 HC 实际模板目录做内容比对（不一致报 WARN，不报 FAIL） |
 | **app JSON 可解析** | `app/` 下所有 `.json` 递归 `JSON.parse`；任一解析失败即 FAIL |
 | **wiki 链接与 index 完整性** | `wiki/` 内 Markdown 相对链接的目标文件存在；`wiki/index.md` 列出所有页面 |
 | **锁文件与入口** | 检查 `skills-lock.json` 的版本、条目字段与源路径；检查 `AGENTS.md` 非空且引用 `wiki/index.md` |
 
-技术要点（2026-12-16 漂移事故暴露）：
+技术要点（2026-12-16 漂移事故 + 2026-12-25 `npx skills` 切换）：
 
-- **Windows junction 的 `fs.lstatSync(p).isSymbolicLink()` 返回 true**，可用它判链接。
-- 判「指向是否正确」要用 `fs.realpathSync` 后**大小写不敏感**比较。
-- git 会跟随 junction 展开，所以分发目录由 `.gitignore` 排除，由本脚本校验存在性与指向。
-- 改动 skill 后须同步更新 `skills-lock.json` 的 `computedHash`——锁文件记的是安装时刻的源目录树哈希，改了源没重装就会失配。
+- **`npx skills` 布局（2026-12-25 实测）**：`npx skills add ./skills/<name> -p -y` 在 `.agents/skills/<name>` 写**副本目录**，在 `.claude/skills/<name>` 建指向 `.agents/skills/<name>` 的符号链接；不创建 `.qoder/skills/<name>`。
+- 判「链接指向是否正确」要用 `fs.realpathSync` 后**大小写不敏感**比较；判副本内容用文件 sha256 递归比对。
+- `.agents/skills/`、`.claude/skills/` 由 `.gitignore` 排除（避免同一内容重复入库），由本脚本校验副本内容与链接。
+- 改动 skill 后须重跑 `npx skills add ./skills/<name> -p -y` 同步副本并刷新 `skills-lock.json` 的 `computedHash`——锁文件记的是安装时刻的源目录树哈希，改了源没重装就会失配。
 
 不做的检查：HC 识别、实际启动、外部机器连通性——那些属于运行时验证，按 §1.6 分级验证走。
 

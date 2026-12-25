@@ -87,8 +87,8 @@ test('declined confirmations skip both write steps', async (t) => {
   assert.equal(calls.some((c) => c[0] === 'npx' && c[1] === 'skills'), false);
 });
 
-// Given --project 且 --yes（非交互）；When 运行 setup；Then Skill 改用 -p 安装，模板仍正常建链。
-test('project flag installs skill into current project', async (t) => {
+// Given --project 且 --yes（非交互）；When 运行 setup；Then Skill 用本地 skills/hc-helper 以 -p 安装，模板仍正常建链。
+test('project flag installs skill from local source into current project', async (t) => {
   const { root, target } = fixture(t);
   const calls = [];
   const result = await setup({
@@ -97,7 +97,7 @@ test('project flag installs skill into current project', async (t) => {
   });
   assert.equal(result.ok, true);
   const skillCall = calls.find((c) => c[0] === 'npx' && c[1] === 'skills');
-  assert.deepEqual(skillCall.slice(1), [...SKILL_ARGS, '-p', '-y']);
+  assert.deepEqual(skillCall.slice(1), ['skills', 'add', './skills/hc-helper', '-p', '-y']);
   assert.equal(fs.lstatSync(target).isSymbolicLink(), true);
 });
 

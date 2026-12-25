@@ -11,14 +11,13 @@
 # 其配置与账本属于工具状态而非仓库资产，不入库。
 /.project-self-memory/
 
-# >>> 分发 junction >>>
-# skills/ 是 skill 唯一真源；.agents/.claude/.qoder 下同名目录是指向它的
-# Windows junction。git 会跟随 junction 展开，导致同一份内容重复入库，
-# 故分发目录一律不入库，改由 scripts/validate-all.mjs 校验其存在与指向。
+# >>> npx skills 安装产物 >>>
+# skills/ 是 skill 唯一真源；npx skills 在仓库内安装时生成 .agents/skills/<name>
+# 副本与 .claude/skills/<name> 符号链接。二者由 npx skills 重建、不入库；
+# 克隆后运行 `npx skills install` 或 `npx skills add ./skills/<name> -p -y` 恢复。
 /.agents/skills/
 /.claude/skills/
-/.qoder/skills/
-# <<< 分发 junction <<<
+# <<< npx skills 安装产物 <<<
 
 # >>> Node 运行时 >>>
 node_modules/

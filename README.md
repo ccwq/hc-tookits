@@ -2,6 +2,7 @@
 
 > `herdr-core`（`hc`）与 `herdr-app` 的 skill、template、app 侧资产仓，面向已在用 Herdr、想直接复用本仓资产的人。
 > 本仓不是上游源码仓：**不安装 Agent CLI，不重写 `hc`**；只收可复用资产与记录用法、决策的 wiki。
+> 本仓主要自用，公开仅作备份与分享；以 MIT 许可发布，见 [LICENSE](LICENSE)。
 
 ## 安装 Skill
 
@@ -17,7 +18,7 @@ npx skills add ccwq/hc-tookits/skills/hc-helper -g -y
 - 常用选项：`-g` 全局安装；`-a <agent>` 指定宿主（如 `-a claude-code`）；`-y` 跳过确认；`--copy` 复制而非链接。
 - 管理：`npx skills list` 查看已安装，`npx skills update` 更新。
 - 一条命令初始化：`npm run setup`（预检 → 关联全局模板目录 → 安装 Skill，逐项确认）。
-- Skill 由宿主发现，**不需要 Herdr Core 参与**；本仓开发时的本地分发链接见[深度论证 · Skill 安装与分发](#skill-安装与分发)。
+- Skill 由宿主发现，**不需要 Herdr Core 参与**；本仓开发时的 `npx skills` 安装方式见[深度论证 · Skill 安装与分发](#skill-安装与分发)。
 
 ## 核心要点
 
@@ -70,7 +71,8 @@ Herdr Core 管理终端与 Agent 会话，`hc` 是它的命令行入口，用于
 ### 安装（`npx skills add`）
 
 - 仓库 + path 形式：`npx skills add ccwq/hc-tookits/skills/hc-helper`。
-- 仓库根执行（项目级）：`npx skills add ccwq/hc-tookits/skills/hc-helper`；全局（用户级）：加 `-g`。
+- 在其他项目执行（项目级）：`npx skills add ccwq/hc-tookits/skills/hc-helper`；全局（用户级）：加 `-g`。
+- 本仓开发（项目级，本地真源）：`npx skills install` 或 `npx skills add ./skills/hc-helper -p -y`（见下节）。
 - 仅列出仓库可用 skill、不安装：`npx skills add ccwq/hc-tookits --list`。
 - 安装后宿主技能列表中出现 `hc-helper`，Claude Code 中可调用 `/hc-helper`。
 
@@ -83,31 +85,29 @@ npm run setup                # 交互：预检 → 关联全局 hc 模板目录 
 npm run setup -- --dry-run   # 只预览，不写入
 npm run setup -- --yes       # 跳过确认（非 TTY 环境必须加此参数才写入）
 npm run setup -- --copy      # 模板改用复制导出（默认整目录链接）
-npm run setup -- --project   # Skill 装到当前项目（默认 -g 全局）
+npm run setup -- --project   # Skill 用本地 skills/hc-helper 装到当前项目（默认 -g 全局）
 ```
 
 - 预检只读报告（平台、全局模板目录、hc / npx 可用性），不阻断后续步骤。
 - 模板默认建立整目录链接（Windows junction / 其他平台符号链接）指向仓库 `templates/`；已有全局目录先备份到仓库 `.backup/tpl-<时间戳>/` 再切换。
-- Skill 步骤执行 `npx skills add ccwq/hc-tookits/skills/hc-helper -g -y`（`--project` 时用 `-p`）。
+- Skill 步骤默认执行 `npx skills add ccwq/hc-tookits/skills/hc-helper -g -y`；`--project` 时执行 `npx skills add ./skills/hc-helper -p -y`。
 - 单步失败不影响其他步骤，最后汇总；有失败时退出码非 0。
 
-### 仓库开发时的本地分发
+### 仓库内开发安装（`npx skills`）
 
-`skills/hc-helper/` 是唯一真源，仓库内的 `.agents/skills/`、`.claude/skills/`、`.qoder/skills/` 只建链接指向它，均不入 Git、克隆后需自行建链；本仓 `validate-all.mjs` 会校验这三处链接。**这是仓库开发内部用的分发，不是普通用户的安装方式。**
+仓库内安装由 `npx skills` 统一管理：真源仍是 `skills/hc-helper/`，安装产物 `.agents/skills/hc-helper` 副本与 `.claude/skills/hc-helper` 符号链接均不入 Git（`.gitignore` 排除）。
 
 ```sh
-# Windows（cmd junction；父目录需先存在）
-cmd /c mklink /J ".agents\skills\hc-helper" "skills\hc-helper"
-cmd /c mklink /J ".claude\skills\hc-helper" "skills\hc-helper"
-cmd /c mklink /J ".qoder\skills\hc-helper"  "skills\hc-helper"
+# 克隆后按 skills-lock.json 恢复
+npx skills install
 
-# Linux / macOS（符号链接）
-ln -s "$(pwd)/skills/hc-helper" .agents/skills/hc-helper
-ln -s "$(pwd)/skills/hc-helper" .claude/skills/hc-helper
-ln -s "$(pwd)/skills/hc-helper" .qoder/skills/hc-helper
+# 或从本地真源安装 / 修改 skill 后同步
+npx skills add ./skills/hc-helper -p -y
 ```
 
-完整步骤见[资产规约 §2.2](wiki/asset-specs.md#22-新增一个-skill-的完整步骤)。
+- 修改 `skills/hc-helper/` 后重跑 `npx skills add ./skills/hc-helper -p -y`，同时刷新 `skills-lock.json` 的 `computedHash`。
+- `node scripts/validate-all.mjs` 校验 `.agents/skills/hc-helper` 副本与真源内容一致、`.claude/skills/hc-helper` 为指向副本的符号链接；不再校验 `.qoder`。
+- **这是仓库开发内部用的安装，不是普通用户的安装方式。** 完整步骤见[资产规约 §2.2](wiki/asset-specs.md#22-新增一个-skill-的完整步骤)。
 
 ## 模板与 app 资产生效
 
@@ -185,11 +185,11 @@ node scripts/validate-all.mjs
 node scripts/validate-skill.mjs
 ```
 
-`validate-all.mjs` 只读，不改文件、链接或配置，也**不会重建**本地 junction；校验不通过时退出码为 `1`，无 `FAIL` 时为 `0`（可有 `WARN`）。
+`validate-all.mjs` 只读，不改文件、链接或配置，也**不会运行 `npx skills` 或重建安装产物**；校验不通过时退出码为 `1`，无 `FAIL` 时为 `0`（可有 `WARN`）。
 
 ## 边界与行动
 
-**安全提示**：模板里的 `command` 字段会被真正执行，用于启动 Agent CLI；部分模板带**放宽权限的启动参数**。使用前逐条审阅命令本身及其请求的权限，按需改写后再导出，不要照抄不熟悉的命令。复制导出与整目录链接默认只预览，写入需要显式加 `--write`。模板正文里不要混入明文凭据。
+**安全提示**：模板里的 `command` 字段会被真正执行，用于启动 Agent CLI；部分模板带**放宽权限的启动参数**。使用前逐条审阅命令本身及其请求的权限，按需改写后再导出，不要照抄不熟悉的命令。复制导出与整目录链接默认只预览，写入需要显式加 `--write`。模板正文里不要混入明文凭据。本仓以 MIT License 发布，见 [LICENSE](LICENSE)。
 
 **下一步与验证**：
 

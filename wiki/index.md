@@ -123,7 +123,7 @@
 |---|---|
 | [README.md](../README.md) | 2026-12-16 确立的读者入口：项目资产、Herdr 常用目录和只读快速开始。 |
 | [AGENTS.md](../AGENTS.md) | 人类 + agent 双读者的规约入口；本 wiki 的导航指针。 |
-| `skills/` | skill 唯一真源；`.agents/`、`.claude/`、`.qoder/` 下同名目录是指向它的 Windows junction，见[分发规约](asset-specs.md#21-唯一真源)。 |
+| `skills/` | skill 唯一真源；仓库内安装由 `npx skills` 统一管理（`.agents/skills/<name>` 副本 + `.claude/skills/<name>` 符号链接，均不入 Git），见[分发规约](asset-specs.md#21-唯一真源)。 |
 | `templates/` | template 真源；每个模板一个 `.md`，与 HC 原生同格式。 |
 | `app/` | herdr-app 侧资产真源；镜像 `~/.config/herdr-app/` 布局。 |
 | `scripts/` | 仓库工具：`setup.mjs`（[配置初始化](asset-specs.md#39-一键初始化npm-run-setup)：预检 + 模板目录关联 + Skill 安装）、`detect-env.mjs`（环境探针，`--json` 输出机器可读结果）、`export-assets.mjs`（资产导出）、`sync-templete.mjs`（[整目录链接](asset-specs.md#38-整目录链接)）、`validate-all.mjs`（[只读校验](asset-specs.md#5-资产校验仓库级-scriptsvalidate-allmjs)）。 |
