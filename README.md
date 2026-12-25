@@ -155,9 +155,9 @@ npm run sync-templete
 npm run sync-templete -- --write
 ```
 
-**已经整目录链接的目标不要再复制导出**：往系统路径写会直接改到仓库真源。Windows 上用 `hc 0.1.23` 实测时，整目录链接也会让 `templates/README.md` 出现在系统模板目录中，并被列为无效模板。
+**已经整目录链接的目标不要再复制导出**：往系统路径写会直接改到仓库真源。Windows 上用 `hc 0.1.23` 实测时，整目录链接会把 `templates/` 下所有 `.md` 暴露给系统模板目录；原 `templates/README.md` 曾被列为无效模板，2026-12-25 已移至 `docs/templates.md`。
 
-两种方式的完整命令、切换步骤与注意事项见 [templates/README.md](templates/README.md) 与[资产规约 §3.8](wiki/asset-specs.md#38-整目录链接)。
+两种方式的完整命令、切换步骤与注意事项见 [docs/templates.md](docs/templates.md) 与[资产规约 §3.8](wiki/asset-specs.md#38-整目录链接)。
 
 ## 参数速查（`hc-helper`）
 
@@ -205,4 +205,4 @@ node scripts/validate-skill.mjs
 | 写或改 skill / template / app 资产 | [资产规约](wiki/asset-specs.md) |
 | 查命令、退出码与 API | [CLI 速查](wiki/cli-reference.md) |
 | 查决策理由、踩坑与历史 | [wiki 索引](wiki/index.md) · [决策记录](wiki/decisions.md) |
-| 查模板格式与导出细节 | [templates/README.md](templates/README.md) |
+| 查模板格式与导出细节 | [docs/templates.md](docs/templates.md) |

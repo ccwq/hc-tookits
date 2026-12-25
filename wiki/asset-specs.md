@@ -127,7 +127,7 @@ node --test skills/hc-helper/tests/environment.test.mjs
 
 | 层 | 证据 |
 |---|---|
-| 静态 | `node validate-template.mjs --file <模板.md>` 回读普通文件，验证头部、字段和非空正文 |
+| 静态 | `node validate-template.mjs --file <模板.md>` 回读普通文件，验证头部、字段、非空正文与 `command` 可移植性（首个可执行命令须为短命令，拒绝绝对/相对路径、`~/`、`$HOME` 与 `.exe`/`.cmd`/`.bat`/`.ps1`/`.com` 后缀） |
 | HC 识别 | `node verify-hc.mjs --file <模板.md>`：需 `HC_TERMINAL_ID` 非空且文件在本机模板目录，才跑 `hc templates --json`；要求唯一匹配的模板名、命令及已指定描述，且条目没有解析错误 |
 | 实际启动 | **用户单独授权**的独立步骤：观察新实例、开场任务送达、预期结果及清理；任一缺证据都不能报通过 |
 
@@ -149,7 +149,7 @@ skills/<name>/                  ← 真源（唯一手改处）
 ```
 
 - 安装产物（`.agents/skills/`、`.claude/skills/`）不入 Git；克隆后运行 `npx skills install` 或 `npx skills add ./skills/<name> -p -y` 恢复。
-- 修改 `skills/<name>/` 后须重跑 `npx skills add ./skills/<name> -p -y` 同步副本并刷新 `skills-lock.json` 的 `computedHash`。
+- 修改 `skills/<name>/` 后须重跑 `npx skills add ./skills/<name> -p -y` 同步副本并刷新 `skills-lock.json` 的 `computedHash`；如需用户级全局副本，同时运行 `npx skills add ./skills/<name> -g -y`，避免全局仍读取旧规则。
 - `.qoder/` 不再纳入仓库分发；旧 junction 已于 2026-12-25 移除。
 - `scripts/validate-all.mjs` 校验 `.agents/skills/<name>` 副本与真源内容一致、`.claude/skills/<name>` 为指向副本的符号链接。
 
@@ -376,7 +376,7 @@ node skills/hc-helper/scripts/create-template.mjs --config <配置.json> --out-d
 - 明确授权的覆盖用 `--write --overwrite`，先备份为同目录的 `.bak` 文件，并报告备份路径。
 - 无需覆盖时保留旧文件。
 
-> 2026-12-16 实测的仓库现状：`templates/` 已建，含 `README.md` 与 `qo-infoer.md`；
+> 2026-12-16 实测的仓库现状：`templates/` 已建，含 `qo-infoer.md`；原说明文档已于 2026-12-25 移至 `docs/templates.md`。
 > `qo-infoer.md` 与 HC 实际模板目录 `%APPDATA%\herdr-core\templates\qo-infoer.md` **内容完全一致**（diff 无差异）。
 > 早前存在的一个拼写为 `templets/` 的目录已移除。
 
@@ -401,7 +401,7 @@ node skills/hc-helper/scripts/create-template.mjs --config <配置.json> --out-d
 - 默认只预览，列出链接方向、拟备份位置、系统独有文件与同名差异；复核目标确为运行中 Core 使用的目录，再加 `-- --write`。Windows 用目录 junction；其他平台用目录符号链接。脚本不调用 `hc` 或启动 Agent。
 - 已有系统实体目录先完整复制到仓库 `.backup/tpl-<UTC 时间戳>/`，核对文件内容及目录结构后才切换。备份不入 Git、不自动清理。系统独有或不同版本仅留在备份，不导入仓库。
 - 切换前在系统侧临时改名原目录；建链失败时尝试改名恢复。已正确指向仓库的链接不再备份；不替换其他链接或悬空链接。遇到保留的暂存目录，先核对路径和内容，再决定是否清理。
-- 整目录链接不排除 `README.md`。2026-12-16 / Windows / `hc 0.1.23` 实测：系统 junction 跨卷指向仓库后，`pi`、`qo-infoer` 仍可识别，`README` 被列为无效模板；未启动任何 Agent。
+- 整目录链接会把 `templates/` 下全部 `.md` 暴露给系统模板目录。2026-12-25 已将说明文档移至 `docs/templates.md`，`templates/` 只保留模板 `.md`；历史实测（2026-12-16 / Windows / `hc 0.1.23`）中 `README` 曾被列为无效模板，未启动任何 Agent。
 - 通过系统路径写入会改到仓库真源；建链后直接编辑仓库 `templates/`，不再向同一链接目录复制导出。
 
 ### 3.9 一键初始化（`npm run setup`）
