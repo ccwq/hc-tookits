@@ -3,7 +3,47 @@
 > `herdr-core`（`hc`）与 `herdr-app` 的 skill、template、app 侧资产仓，面向已在用 Herdr、想直接复用本仓资产的人。
 > 本仓不是上游源码仓：**不安装 Agent CLI，不重写 `hc`**；只收可复用资产与记录用法、决策的 wiki。
 
-## 1. 了解资产
+## 安装 Skill
+
+```sh
+# 安装 hc-helper（项目级，在需要使用 skill 的项目目录执行）
+npx skills add ccwq/hc-tookits/skills/hc-helper
+
+# 全局安装（用户级，任意项目可用），并跳过交互确认
+npx skills add ccwq/hc-tookits/skills/hc-helper -g -y
+```
+
+- 安装后宿主技能列表出现 `hc-helper`（Claude Code 中调用 `/hc-helper`）。
+- 常用选项：`-g` 全局安装；`-a <agent>` 指定宿主（如 `-a claude-code`）；`-y` 跳过确认；`--copy` 复制而非链接。
+- 管理：`npx skills list` 查看已安装，`npx skills update` 更新。
+- Skill 由宿主发现，**不需要 Herdr Core 参与**；本仓开发时的本地分发链接见[深度论证 · Skill 安装与分发](#skill-安装与分发)。
+
+## 核心要点
+
+- **Skill 一条命令安装**：`npx skills add ccwq/hc-tookits/skills/hc-helper` 即可让宿主发现 `hc-helper`。
+- **模板要落到 Core 目录才生效**：`templates/*.md` 由 `hc` 识别，需复制导出或整目录链接到 Core 模板目录。
+- **app 侧资产独立**：目标是 `herdr-app` 家目录的 JSON 资产，目前仓库只有说明文档，没有可导出资产。
+- **仓库是资产真源**：`skills/`、`templates/`、`app/` 为唯一真源；改动后跑 `node scripts/validate-all.mjs` 校验。
+
+## 速览结论
+
+只想用 Skill：执行 `npx skills add ccwq/hc-tookits/skills/hc-helper` 即可，其余无需本仓代码。
+想用模板或 app 资产：先 `node scripts/detect-env.mjs` 核对本机目录，再从仓库根执行 `node scripts/export-assets.mjs templates --write`（app 用 `app`）、或 `npm run sync-templete -- --write` 整目录链接。
+本仓不安装 Agent CLI；模板里的启动命令能否运行取决于你本机的 CLI 与权限。
+
+---
+
+> **快速阅读到此结束。**
+> 以下逐项展开：资产如何生效、Skill 的安装与开发时分发、模板与 app 资产的导出路径、`hc-helper` 参数速查、校验与安全边界。
+>
+> - [资产与生效方式](#资产与生效方式)
+> - [Skill 安装与分发](#skill-安装与分发)
+> - [模板与 app 资产生效](#模板与-app-资产生效)
+> - [参数速查 hc-helper](#参数速查hc-helper)
+> - [校验与维护](#校验与维护)
+> - [边界与行动](#边界与行动)
+
+## 资产与生效方式
 
 Herdr Core 管理终端与 Agent 会话，`hc` 是它的命令行入口，用于查询会话、给 Agent 发任务、等待完成并取回结果。
 
@@ -15,33 +55,6 @@ Herdr Core 管理终端与 Agent 会话，`hc` 是它的命令行入口，用于
 | template | 由 Herdr Core 识别，需要落到 Core 的模板目录。 |
 | app 侧资产 | 目标是独立的 herdr-app 目录，不进 Core。 |
 
-## 2. 开始之前
-
-前置条件：**Node.js 22+**。仓库没有第三方依赖，不需要 `npm install`；以下命令均从仓库根目录运行。
-
-### 2.1 核对环境与目录
-
-```sh
-# 只读探测 hc 会话、模板目录、agent CLI 可用性
-node scripts/detect-env.mjs
-```
-
-常用目录：
-
-| 用途 | Windows | Linux |
-|---|---|---|
-| Core 配置目录 | `%APPDATA%\herdr-core\`（本机实测） | `~/.config/herdr-core/`（手册 / 实现约定，非本次实测） |
-| Core 配置文件 | `%APPDATA%\herdr-core\config.toml` | `~/.config/herdr-core/config.toml` |
-| Core 模板目录 | `%APPDATA%\herdr-core\templates\` | `~/.config/herdr-core/templates/` |
-| herdr-app 资产目录 | `%USERPROFILE%\.config\herdr-app\`（本机实测） | `~/.config/herdr-app/`（本仓导出约定） |
-
-- `config.toml` 可缺省，不存在时走默认值。
-- 设置 `XDG_CONFIG_HOME` 时，本仓工具优先使用其下的 `herdr-core/`；但实际目录以运行中 Core 的环境为准，给客户端进程临时改该变量不会移动已运行 Core 的目录。
-- herdr-app 目录独立，常见子目录有 `mods/`（模块定义）、`layouts/`（布局）、`data/`（模块数据）。
-- 两边格式不同：Core 使用 TOML 配置和 Markdown 模板；herdr-app 的模块、布局与数据资产使用 JSON。
-
-## 3. 使用资产
-
 | 资产 | 位置 | 用途 |
 |---|---|---|
 | `hc-helper` | [skills/hc-helper/](skills/hc-helper/) | 唯一 Herdr Skill：读取当前版本的 `hc --skill`，按需进行模板路由派发、模板创建与分级验证、终端/远端操作；窗口操作另读 `herdr-app --skill`。路由参数见[参数速查](#参数速查hc-helper)。 |
@@ -51,29 +64,18 @@ node scripts/detect-env.mjs
 
 两个 `.md` 模板是仓库里的定义，**不保证对应 CLI 在本机可启动**。
 
-## 参数速查（`hc-helper`）
+## Skill 安装与分发
 
-本节是 `hc-helper` Skill 路由参数的**单一语义来源**。参数由 Skill 自身解释，不是 `hc` 或目标 Agent CLI 的参数，不转发给 `hc run` 或目标 Agent CLI。只解析调用开头的一个主路由选项；一次只接受一个主路由选项，多个同时出现时报用法错误；选项值按字面量保留，`--` 终止选项解析；未知选项报用法错误，不默认透传。
+### 安装（`npx skills add`）
 
-**裸提示词（`<prompt>`）约定**：既不是选项、也不在 `--` 之后的自由文本视为自然语言入口，由模型按上下文推断意图，选入现有五个子路由之一或普通 Herdr 操作（例如“执行搜索”按模板选型/派发处理，“创建模板解决这个问题”进入创建流程；推断不是新增路由类型）。显式主路由选项优先，行为不变。推断有歧义，或推断结果可能进入写入、派发但无法确认时，先用交互提问向用户确认，不猜后执行。推断只决定加载哪条子路由，不弱化任何既有门禁、只读边界、确认流程与授权要求。
+- 仓库 + path 形式：`npx skills add ccwq/hc-tookits/skills/hc-helper`。
+- 仓库根执行（项目级）：`npx skills add ccwq/hc-tookits/skills/hc-helper`；全局（用户级）：加 `-g`。
+- 仅列出仓库可用 skill、不安装：`npx skills add ccwq/hc-tookits --list`。
+- 安装后宿主技能列表中出现 `hc-helper`，Claude Code 中可调用 `/hc-helper`。
 
-| 参数 | 性质 | 输入槽位 | 行为 |
-|---|---|---|---|
-| `-pe` / `--probe-env` | 只读 | 无 | 核对 `HC_TERMINAL_ID`、当前会话、`hc --version`、Core 状态、终端列表和模板目录/识别状态，报告 `ready` / `degraded` / `unavailable` 与降级原因；到此为止，不启动/重启 Core，不创建或派发。 |
-| `-qt` / `--query-tpl` | 只读 | `[query]` 可选关键词或精确模板名 | 查询目标 Core 的 `hc templates --json`，排除解析错误，列出已核实候选并分类 `unique` / `multiple` / `none` / `unknown`；不派发、不创建、不执行模板 `command`。 |
-| `-vt` / `--verify-tpl` | 只读 | `<template>` 必填模板名或文件路径 | 对文件执行静态校验；已安装到本机模板目录时再查 HC 识别，分层报告静态 / HC / 实跑（默认 skipped）；不覆盖、不启动。 |
-| `-ct` / `--create-tpl` | 有门禁写入 | `[description]` 可选自然语言描述或配置 | 整理 → 预览 → 明确确认后写入 → 静态校验 + HC 识别；保留覆盖保护和凭据保护，不隐式实际启动。 |
-| `-r` / `--router-tpl` | 派发 | `<prompt>` 必填任务提示词 | 先查询核实目标 Core 模板，按选型决定派发；唯一恰当模板直接使用，多候选询问，无候选询问创建或 CLI，查询失败报告 `unknown`；提示词作为 `hc run --bg ... <template> "<提示词>"` 的模板任务位置参数，不转发 `-r` 给 `hc run`。 |
+### 仓库开发时的本地分发
 
-无路由参数时是普通 Herdr 操作：后台程序、查状态、读终端、发送、等待、接管、远端运行或文件操作，按 `hc --skill` 执行；窗口、Space、Tab、布局和 Mod 先运行 `herdr-app --skill`。`-pe` / `-qt` / `-vt` 只报告或查询，不写入、不派发；`-ct` 必须经过预览与明确确认，实际启动仍需单独授权；`-r` 是否派发由模板选型状态决定，查询失败（`unknown`）不得当作没有模板（`none`）。参数语义变更先改本节，再同步 Skill 正文与 frontmatter `argument-hint`。
-
-## 4. 快速开始：让资产生效
-
-### 4.1 安装 Skill（让宿主发现 `hc-helper`）
-
-Skill 由宿主从 skills 目录发现，不需要 Herdr Core 参与。`skills/hc-helper/` 是唯一真源，各分发入口只建链接指向它；仓库内的 `.agents/skills/`、`.claude/skills/`、`.qoder/skills/` 均不入 Git，克隆后需自行建链。
-
-**仓库内分发**（在本仓内工作时使用，三个宿主目录都要建）：
+`skills/hc-helper/` 是唯一真源，仓库内的 `.agents/skills/`、`.claude/skills/`、`.qoder/skills/` 只建链接指向它，均不入 Git、克隆后需自行建链；本仓 `validate-all.mjs` 会校验这三处链接。**这是仓库开发内部用的分发，不是普通用户的安装方式。**
 
 ```sh
 # Windows（cmd junction；父目录需先存在）
@@ -87,21 +89,34 @@ ln -s "$(pwd)/skills/hc-helper" .claude/skills/hc-helper
 ln -s "$(pwd)/skills/hc-helper" .qoder/skills/hc-helper
 ```
 
-**用户级安装**（在任意项目中使用，以 Claude Code 为例）：
+完整步骤见[资产规约 §2.2](wiki/asset-specs.md#22-新增一个-skill-的完整步骤)。
+
+## 模板与 app 资产生效
+
+### 开始之前
+
+前置条件：**Node.js 22+**。仓库没有第三方依赖，不需要 `npm install`；以下命令均从仓库根目录运行。
 
 ```sh
-# Windows：链接目录 <repo>\skills\hc-helper 到 %USERPROFILE%\.claude\skills\hc-helper
-cmd /c mklink /J "%USERPROFILE%\.claude\skills\hc-helper" "<repo>\skills\hc-helper"
-
-# Linux / macOS：链接到 ~/.claude/skills/hc-helper
-ln -s /path/to/hc-tookits/skills/hc-helper ~/.claude/skills/hc-helper
+# 只读探测 hc 会话、模板目录、agent CLI 可用性
+node scripts/detect-env.mjs
 ```
 
-其他宿主按其 skills 目录约定（如用户级 `.agents/skills/`、`.qoder/skills/`）同理建链即可。也可直接复制一份副本使用，但仓库更新后需重新复制；用链接可自动跟随真源。
+常用目录：
 
-**验证**：宿主技能列表中出现 `hc-helper`（Claude Code 中调用 `/hc-helper`）。在仓库内可运行 `node scripts/validate-all.mjs`，校验三处分发链接存在且指向真源。完整步骤见[资产规约 §2.2](wiki/asset-specs.md#22-新增一个-skill-的完整步骤)。
+| 用途 | Windows | Linux |
+|---|---|---|
+| Core 配置目录 | `%APPDATA%\herdr-core\`（本机实测） | `~/.config/herdr-core/`（手册 / 实现约定，非本次实测） |
+| Core 配置文件 | `%APPDATA%\herdr-core\config.toml` | `~/.config/herdr-core\config.toml` |
+| Core 模板目录 | `%APPDATA%\herdr-core\templates\` | `~/.config/herdr-core/templates/` |
+| herdr-app 资产目录 | `%USERPROFILE%\.config\herdr-app\`（本机实测） | `~/.config/herdr-app/`（本仓导出约定） |
 
-### 4.2 模板与 app 资产
+- `config.toml` 可缺省，不存在时走默认值。
+- 设置 `XDG_CONFIG_HOME` 时，本仓工具优先使用其下的 `herdr-core/`；但实际目录以运行中 Core 的环境为准，给客户端进程临时改该变量不会移动已运行 Core 的目录。
+- herdr-app 目录独立，常见子目录有 `mods/`（模块定义）、`layouts/`（布局）、`data/`（模块数据）。
+- 两边格式不同：Core 使用 TOML 配置和 Markdown 模板；herdr-app 的模块、布局与数据资产使用 JSON。
+
+### 两条并列且独立的导出路径
 
 模板落到系统目录有**两条并列且独立**的路：
 
@@ -126,7 +141,23 @@ npm run sync-templete -- --write
 
 两种方式的完整命令、切换步骤与注意事项见 [templates/README.md](templates/README.md) 与[资产规约 §3.8](wiki/asset-specs.md#38-整目录链接)。
 
-## 5. 校验与维护
+## 参数速查（`hc-helper`）
+
+本节是 `hc-helper` Skill 路由参数的**单一语义来源**。参数由 Skill 自身解释，不是 `hc` 或目标 Agent CLI 的参数，不转发给 `hc run` 或目标 Agent CLI。只解析调用开头的一个主路由选项；一次只接受一个主路由选项，多个同时出现时报用法错误；选项值按字面量保留，`--` 终止选项解析；未知选项报用法错误，不默认透传。
+
+**裸提示词（`<prompt>`）约定**：既不是选项、也不在 `--` 之后的自由文本视为自然语言入口，由模型按上下文推断意图，选入现有五个子路由之一或普通 Herdr 操作（例如“执行搜索”按模板选型/派发处理，“创建模板解决这个问题”进入创建流程；推断不是新增路由类型）。显式主路由选项优先，行为不变。推断有歧义，或推断结果可能进入写入、派发但无法确认时，先用交互提问向用户确认，不猜后执行。推断只决定加载哪条子路由，不弱化任何既有门禁、只读边界、确认流程与授权要求。
+
+| 参数 | 性质 | 输入槽位 | 行为 |
+|---|---|---|---|
+| `-pe` / `--probe-env` | 只读 | 无 | 核对 `HC_TERMINAL_ID`、当前会话、`hc --version`、Core 状态、终端列表和模板目录/识别状态，报告 `ready` / `degraded` / `unavailable` 与降级原因；到此为止，不启动/重启 Core，不创建或派发。 |
+| `-qt` / `--query-tpl` | 只读 | `[query]` 可选关键词或精确模板名 | 查询目标 Core 的 `hc templates --json`，排除解析错误，列出已核实候选并分类 `unique` / `multiple` / `none` / `unknown`；不派发、不创建、不执行模板 `command`。 |
+| `-vt` / `--verify-tpl` | 只读 | `<template>` 必填模板名或文件路径 | 对文件执行静态校验；已安装到本机模板目录时再查 HC 识别，分层报告静态 / HC / 实跑（默认 skipped）；不覆盖、不启动。 |
+| `-ct` / `--create-tpl` | 有门禁写入 | `[description]` 可选自然语言描述或配置 | 整理 → 预览 → 明确确认后写入 → 静态校验 + HC 识别；保留覆盖保护和凭据保护，不隐式实际启动。 |
+| `-r` / `--router-tpl` | 派发 | `<prompt>` 必填任务提示词 | 先查询核实目标 Core 模板，按选型决定派发；唯一恰当模板直接使用，多候选询问，无候选询问创建或 CLI，查询失败报告 `unknown`；提示词作为 `hc run --bg ... <template> "<提示词>"` 的模板任务位置参数，不转发 `-r` 给 `hc run`。 |
+
+无路由参数时是普通 Herdr 操作：后台程序、查状态、读终端、发送、等待、接管、远端运行或文件操作，按 `hc --skill` 执行；窗口、Space、Tab、布局和 Mod 先运行 `herdr-app --skill`。`-pe` / `-qt` / `-vt` 只报告或查询，不写入、不派发；`-ct` 必须经过预览与明确确认，实际启动仍需单独授权；`-r` 是否派发由模板选型状态决定，查询失败（`unknown`）不得当作没有模板（`none`）。参数语义变更先改本节，再同步 Skill 正文与 frontmatter `argument-hint`。
+
+## 校验与维护
 
 ```sh
 # 静态校验仓库里的 skill / template / app / wiki（只读）
@@ -138,11 +169,15 @@ node scripts/validate-skill.mjs
 
 `validate-all.mjs` 只读，不改文件、链接或配置，也**不会重建**本地 junction；校验不通过时退出码为 `1`，无 `FAIL` 时为 `0`（可有 `WARN`）。
 
-## 6. 安全提示
+## 边界与行动
 
-模板里的 `command` 字段会被真正执行，用于启动 Agent CLI；部分模板带**放宽权限的启动参数**。使用前逐条审阅命令本身及其请求的权限，按需改写后再导出，不要照抄不熟悉的命令。复制导出与整目录链接默认只预览，写入需要显式加 `--write`。模板正文里不要混入明文凭据。
+**安全提示**：模板里的 `command` 字段会被真正执行，用于启动 Agent CLI；部分模板带**放宽权限的启动参数**。使用前逐条审阅命令本身及其请求的权限，按需改写后再导出，不要照抄不熟悉的命令。复制导出与整目录链接默认只预览，写入需要显式加 `--write`。模板正文里不要混入明文凭据。
 
-## 7. 文档导航
+**下一步与验证**：
+
+1. 安装 Skill 后，在宿主技能列表确认 `hc-helper` 存在（Claude Code 调用 `/hc-helper`）。
+2. 导出模板后，用 `hc templates --json` 确认 Core 识别到对应模板。
+3. 修改资产后，运行 `node scripts/validate-all.mjs`，无 FAIL 再提交。
 
 | 我要做的事 | 看这里 |
 |---|---|
