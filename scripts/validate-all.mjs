@@ -12,15 +12,17 @@
  *                       显式清单内 Skill 的 argument-hint 槽位骨架（复用 validate-skill.mjs）
  *   2. skills-install   npx skills 安装布局：.agents/skills/<name> 副本与 skills/<name> 内容一致；
  *                       .claude/skills/<name> 为指向 .agents/skills/<name> 的符号链接
- *   3. templates/       头部逐行 key: value（非 YAML）、字段白名单、command 必需且为
+ *   3. skills-global    如存在用户级 ~/.agents/skills/<name> 副本，须与 skills/<name> 内容一致；
+ *                       ~/.claude/skills/<name> 为指向该副本的符号链接
+ *   4. templates/       头部逐行 key: value（非 YAML）、字段白名单、command 必需且为
  *                       可移植短命令（非路径、无平台后缀）、正文非空；
  *                       与 HC 实际模板目录同名文件比对内容（不一致 WARN）
- *   4. app/             递归所有 .json 全部 JSON.parse 成功
- *   5. wiki/            index.md 存在；所有 .md 被 index 引用（孤儿页 FAIL）；
+ *   5. app/             递归所有 .json 全部 JSON.parse 成功
+ *   6. wiki/            index.md 存在；所有 .md 被 index 引用（孤儿页 FAIL）；
  *                       所有相对 .md 链接可解析（断链 FAIL）
- *   6. skills-lock.json 存在可解析；version===2；每条目字段齐备；source 路径存在
+ *   7. skills-lock.json 存在可解析；version===2；每条目字段齐备；source 路径存在
  *                       且对应 skill 在 skills/ 下有实体目录
- *   7. AGENTS.md        存在、非空、引用 wiki/index.md
+ *   8. AGENTS.md        存在、非空、引用 wiki/index.md
  *
  * 退出码：有 FAIL ⇒ 1；否则 0。
  * 只读：不修改任何文件、不运行 npx skills、不改配置。
@@ -58,6 +60,8 @@ const HELP_TEXT = `用法：node scripts/validate-all.mjs [选项]
                    显式清单内 Skill 的 argument-hint
   skills-install   ${INSTALL_ROOT}/skills/<name> 副本与 skills/<name> 内容一致；
                    ${LINK_ROOT}/skills/<name> 为指向 ${INSTALL_ROOT}/skills/<name> 的符号链接
+  skills-global    如存在用户级 ~/.agents/skills/<name> 副本，须与 skills/<name> 内容一致；
+                   ~/.claude/skills/<name> 为指向该副本的符号链接
   templates        头部逐行 key: value 格式、字段白名单、command 必需且为
                    可移植短命令（非路径、无平台后缀）、正文非空、
                    与 HC 实际模板目录比对内容（不一致 WARN）
@@ -332,6 +336,74 @@ function checkSkillsInstall() {
       fail(group, linkName, `指向错误：实际指向 ${real}，期望 ${expectedReal}`);
     } else {
       pass(group, linkName, `符号链接正确 → ${real}`);
+    }
+  }
+  return group;
+}
+
+// ---------------------------------------------------------------- 2b. skills-global
+
+/** 用户级 npx skills 安装检查：存在才校验，未安装全局副本时跳过。 */
+function checkGlobalSkillsInstall() {
+  const group = newGroup('skills-global');
+  const skillNames = listSkillNames();
+  if (skillNames === null) {
+    fail(group, 'skills-global 基础', 'skills/ 目录不可读，无法枚举 skill 名');
+    return group;
+  }
+  if (skillNames.length === 0) {
+    fail(group, 'skills-global 基础', 'skills/ 下无 skill 目录，全局安装布局无从检查');
+    return group;
+  }
+  const globalAgents = path.join(HOME, '.agents', 'skills');
+  const globalClaude = path.join(HOME, '.claude', 'skills');
+
+  for (const name of skillNames) {
+    const expected = path.join(REPO_ROOT, 'skills', name);
+    const installed = path.join(globalAgents, name);
+    const linkPath = path.join(globalClaude, name);
+    const installedStat = fs.lstatSync(installed, { throwIfNoEntry: false });
+    const linkStat = fs.lstatSync(linkPath, { throwIfNoEntry: false });
+    if (!installedStat && !linkStat) {
+      pass(group, `global ${name}`, '未安装全局副本，跳过');
+      continue;
+    }
+    if (!installedStat) {
+      fail(group, `global ~/.agents/skills/${name}`, `缺失（但存在 ${linkPath}；运行 npx skills add ./skills/${name} -g -y 恢复）`);
+      continue;
+    }
+    if (installedStat.isSymbolicLink() || !installedStat.isDirectory()) {
+      fail(group, `global ~/.agents/skills/${name}`, `不是 npx skills 安装的副本目录（链接或文件）；请删除后重跑 npx skills add ./skills/${name} -g -y`);
+    } else {
+      try {
+        const diff = compareEntries(inventory(expected), inventory(installed));
+        if (!diff) pass(group, `global ~/.agents/skills/${name}`, `副本与 skills/${name} 内容一致`);
+        else fail(group, `global ~/.agents/skills/${name}`, `副本与 skills/${name} 不一致（${diff}）；运行 npx skills add ./skills/${name} -g -y 同步`);
+      } catch (error) {
+        fail(group, `global ~/.agents/skills/${name}`, `内容比对失败：${String(error?.message ?? error)}`);
+      }
+    }
+
+    if (!linkStat) {
+      fail(group, `global ~/.claude/skills/${name}`, `缺失（应为指向 ~/.agents/skills/${name} 的符号链接；运行 npx skills add ./skills/${name} -g -y 恢复）`);
+      continue;
+    }
+    if (!linkStat.isSymbolicLink()) {
+      fail(group, `global ~/.claude/skills/${name}`, `不是符号链接（期望指向 ~/.agents/skills/${name}）`);
+      continue;
+    }
+    let real;
+    try {
+      real = fs.realpathSync(linkPath);
+    } catch (error) {
+      fail(group, `global ~/.claude/skills/${name}`, `realpath 解析失败：${String(error?.message ?? error)}`);
+      continue;
+    }
+    const expectedReal = fs.realpathSync(installed);
+    if (!samePath(real, expectedReal)) {
+      fail(group, `global ~/.claude/skills/${name}`, `指向错误：实际指向 ${real}，期望 ${expectedReal}`);
+    } else {
+      pass(group, `global ~/.claude/skills/${name}`, `符号链接正确 → ${real}`);
     }
   }
   return group;
@@ -748,6 +820,7 @@ if (cli.help) {
 try {
   checkSkills();
   checkSkillsInstall();
+  checkGlobalSkillsInstall();
   checkTemplates();
   checkApp();
   checkWiki();

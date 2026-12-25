@@ -18,7 +18,7 @@
 
 ## 收工前
 
-1. **验收**：改 skill 用 `npx skills add ./skills/<name> -p -y` 同步 `.agents`/`.claude` 安装产物并更新 `skills-lock.json`；用户级全局安装另跑 `npx skills add ./skills/<name> -g -y`，两者需保持同步。新增 skill 先跑自测，新添或修改的测试用例前附中文 GWT 注释。改资产后须通过 `node scripts/validate-all.mjs` 方可提交；校验只读，不改文件、链接或配置。新增 skill 步骤见[资产规约 §2.2](wiki/asset-specs.md#22-新增一个-skill-的完整步骤)。
+1. **验收**：改 skill 用 `npx skills add ./skills/<name> -p -y` 同步 `.agents`/`.claude` 安装产物并更新 `skills-lock.json`；用户级全局安装另跑 `npx skills add ./skills/<name> -g -y`，两者需保持同步（`validate-all` 的 `skills-global` 组会校验全局副本）。新增 skill 先跑自测，新添或修改的测试用例前附中文 GWT 注释。改资产后须通过 `node scripts/validate-all.mjs` 方可提交；校验只读，不改文件、链接或配置。新增 skill 步骤见[资产规约 §2.2](wiki/asset-specs.md#22-新增一个-skill-的完整步骤)。
 2. **回写**：只写已确认的可复用决策、用户纠正与可验证经验；无新结论就不写，未验证线索留在任务交接里。更新受影响页面并同步索引；新页入索引且与相关页互链；决策追加至[决策记录](wiki/decisions.md)。细则见 [wiki 写回约定](wiki/index.md#写回约定)。
 3. **巡检**：遇结论相悖、相关版本变化或多页联动，按 [wiki 巡检规则](wiki/index.md#何时巡检) 复核；静态校验不代替语义巡检。
 4. **提交**：一主题一提交，不混无关改动；提交信息由 `gu`（`git-up`）生成。

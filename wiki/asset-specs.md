@@ -151,7 +151,7 @@ skills/<name>/                  ← 真源（唯一手改处）
 - 安装产物（`.agents/skills/`、`.claude/skills/`）不入 Git；克隆后运行 `npx skills install` 或 `npx skills add ./skills/<name> -p -y` 恢复。
 - 修改 `skills/<name>/` 后须重跑 `npx skills add ./skills/<name> -p -y` 同步副本并刷新 `skills-lock.json` 的 `computedHash`；如需用户级全局副本，同时运行 `npx skills add ./skills/<name> -g -y`，避免全局仍读取旧规则。
 - `.qoder/` 不再纳入仓库分发；旧 junction 已于 2026-12-25 移除。
-- `scripts/validate-all.mjs` 校验 `.agents/skills/<name>` 副本与真源内容一致、`.claude/skills/<name>` 为指向副本的符号链接。
+- `scripts/validate-all.mjs` 校验 `.agents/skills/<name>` 副本与真源内容一致、`.claude/skills/<name>` 为指向副本的符号链接；如存在用户级 `~/.agents/skills/<name>` 副本，也校验其与真源一致、`~/.claude/skills/<name>` 指向该副本（未安装全局副本时跳过）。
 
 ### 2.2 新增一个 skill 的完整步骤
 
@@ -515,7 +515,7 @@ node scripts/export-assets.mjs app --write
 | 检查项 | 判定 |
 |---|---|
 | **skill frontmatter** | 每个 `skills/<name>/SKILL.md` 有合法 frontmatter；`name` 存在、kebab-case、与目录名一致；`description` 非空 |
-| **npx skills 安装布局（2026-12-25 起）** | 校验 [§2.1](#21-唯一真源) 的安装产物：`.agents/skills/<name>` 须为副本目录且内容与 `skills/<name>` 一致（文件 sha256 比对）；`.claude/skills/<name>` 须为指向 `.agents/skills/<name>` 的符号链接；缺失或不一致报 FAIL，按提示重跑 `npx skills add ./skills/<name> -p -y` 修复 |
+| **npx skills 安装布局（2026-12-25 起）** | 校验 [§2.1](#21-唯一真源) 的安装产物：`.agents/skills/<name>` 须为副本目录且内容与 `skills/<name>` 一致（文件 sha256 比对）；`.claude/skills/<name>` 须为指向 `.agents/skills/<name>` 的符号链接；缺失或不一致报 FAIL，按提示重跑 `npx skills add ./skills/<name> -p -y` 修复；若存在用户级 `~/.agents/skills/<name>` 副本，也校验其一致性与 `~/.claude/skills/<name>` 链接 |
 | **template 字段 schema** | `templates/*.md` 头部逐行 `key: value`，字段在允许集内，无重复、无未知；`ready` 仅 `quiet`；`paste_gap_ms` 非负整数；正文非空；`command` 存在且为可移植短命令（非路径、无平台后缀，否则 FAIL）；并与 HC 实际模板目录做内容比对（不一致报 WARN，不报 FAIL） |
 | **app JSON 可解析** | `app/` 下所有 `.json` 递归 `JSON.parse`；任一解析失败即 FAIL |
 | **wiki 链接与 index 完整性** | `wiki/` 内 Markdown 相对链接的目标文件存在；`wiki/index.md` 列出所有页面 |
