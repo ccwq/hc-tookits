@@ -30,6 +30,7 @@ test('preview never touches disk; write and read back', async (t) => {
   await assert.rejects(access(missing), { code: 'ENOENT' });
   const result = await createTemplate(input, { dir, write: true });
   assert.equal(result.status, 'created');
+  assert.doesNotMatch(await readFile(result.file, 'utf8'), /^name:/m);
   assert.deepEqual((await validateFile(result.file)).errors, []);
   assert.deepEqual(await readdir(dir), ['reviewer.md']);
 });

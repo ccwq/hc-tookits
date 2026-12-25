@@ -46,7 +46,7 @@
 
 | 页面 | 摘要 |
 |---|---|
-| [orchestration-sop](orchestration-sop.md) | 派发前检查清单（含 `/hc-tpl` 提醒入口）、`hc run --bg` 派发、等待与就绪判定、成果落盘 `handoff.md`、按产物验收、只清理己方终端。 |
+| [orchestration-sop](orchestration-sop.md) | 派发前检查清单（含 `hc-helper` 模板路由、`-r` / `--router-tpl` 和模板创建子路由）、`hc run --bg` 派发、等待与就绪判定、成果落盘 `handoff.md`、按产物验收、只清理己方终端。 |
 
 ### 四、资产编写规约
 
@@ -123,7 +123,7 @@
 |---|---|
 | [README.md](../README.md) | 2026-12-16 确立的读者入口：项目资产、Herdr 常用目录和只读快速开始。 |
 | [AGENTS.md](../AGENTS.md) | 人类 + agent 双读者的规约入口；本 wiki 的导航指针。 |
-| `skills/` | skill 唯一真源；`.agents/` `.claude/` `.qoder/` `.trae/` 下同名目录是指向它的 Windows junction。 |
+| `skills/` | skill 唯一真源；`.agents/`、`.claude/`、`.qoder/` 下同名目录是指向它的 Windows junction，见[分发规约](asset-specs.md#21-唯一真源)。 |
 | `templates/` | template 真源；每个模板一个 `.md`，与 HC 原生同格式。 |
 | `app/` | herdr-app 侧资产真源；镜像 `~/.config/herdr-app/` 布局。 |
 | `scripts/` | 仓库工具：`detect-env.mjs`（环境探针，`--json` 输出机器可读结果）、`export-assets.mjs`（资产导出）、`validate-all.mjs`（[只读校验](asset-specs.md#5-资产校验仓库级-scriptsvalidate-allmjs)）。 |

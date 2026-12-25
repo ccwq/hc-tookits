@@ -8,8 +8,9 @@
  *   node scripts/validate-all.mjs --help   帮助
  *
  * 检查组：
- *   1. skills/          SKILL.md 存在、frontmatter name/description、name 与目录名一致
- *   2. 分发 junction    .agents/.claude/.qoder/.trae 四处 skills/<name> 均为 junction
+ *   1. skills/          SKILL.md 存在、frontmatter name/description、name 与目录名一致；
+ *                       显式清单内 Skill 的 argument-hint 槽位骨架（复用 validate-skill.mjs）
+ *   2. 分发 junction    受支持宿主的 skills/<name> 均为 junction
  *                       且 realpath 指向 skills/<name>（大小写不敏感比较）
  *   3. templates/       头部逐行 key: value（非 YAML）、字段白名单、command 必需、
  *                       正文非空；与 HC 实际模板目录同名文件比对内容（不一致 WARN）
@@ -30,13 +31,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SKILL_ARGUMENT_HINT_MANIFEST, validateArgumentHint } from './validate-skill.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
 const HOME = os.homedir();
 const IS_WIN = process.platform === 'win32';
+const DIST_ROOTS = ['.agents', '.claude', '.qoder'];
 
-// 模板 frontmatter 允许字段（与 skills/hc-template-creator/scripts/config-schema.mjs 一致）
+// 模板 frontmatter 允许字段（与 skills/hc-helper/scripts/config-schema.mjs 一致）
 const TEMPLATE_ALLOWED_FIELDS = new Set(['description', 'command', 'ready', 'submit', 'stop', 'paste_gap_ms']);
 
 // ---------------------------------------------------------------- CLI 解析
@@ -46,8 +49,9 @@ const HELP_TEXT = `用法：node scripts/validate-all.mjs [选项]
 仓库级资产校验（只读，不改任何文件）。
 
 检查组：
-  skills           SKILL.md 与 frontmatter（name/description、name 与目录名一致）
-  junctions        .agents/.claude/.qoder/.trae 四处分发链接指向 skills/<name>
+  skills           SKILL.md 与 frontmatter（name/description、name 与目录名一致）、
+                   显式清单内 Skill 的 argument-hint
+  junctions        ${DIST_ROOTS.join('/')} 分发链接指向 skills/<name>
   templates        头部逐行 key: value 格式、字段白名单、command 必需、正文非空、
                    与 HC 实际模板目录比对内容（不一致 WARN）
   app              递归解析所有 .json
@@ -109,6 +113,7 @@ function parseFrontmatter(text) {
   if (endIdx === -1) return { ok: false, fm: null, error: 'frontmatter 未闭合（缺第二个 ---）' };
   const fm = {};
   let error = null;
+  let inMetadata = false; // metadata: 后的缩进行收进 fm.metadata（agentskills 规范的 string→string 映射）
   for (const line of lines.slice(1, endIdx)) {
     if (!line.trim()) continue;
     const colonIdx = line.indexOf(':');
@@ -116,9 +121,17 @@ function parseFrontmatter(text) {
       error = `frontmatter 行无冒号：${JSON.stringify(line.trim().slice(0, 60))}`;
       continue;
     }
+    const indent = line.length - line.trimStart().length;
     const key = line.slice(0, colonIdx).trim();
     const value = line.slice(colonIdx + 1).trim();
+    if (indent > 0 && inMetadata) {
+      if (!fm.metadata || typeof fm.metadata !== 'object') fm.metadata = {};
+      // YAML 字符串值可能带外层引号；metadata 按 string→string 映射剥掉成对引号
+      fm.metadata[key] = value.replace(/^"([^"]*)"$/, '$1').replace(/^'([^']*)'$/, '$1');
+      continue;
+    }
     fm[key] = value;
+    inMetadata = key === 'metadata' && value === '';
   }
   return { ok: !error, fm, error };
 }
@@ -197,11 +210,17 @@ function checkSkills() {
     const problems = [];
     if (!fm.name || !fm.name.trim()) problems.push('frontmatter 缺 name');
     if (!fm.description || !fm.description.trim()) problems.push('frontmatter 缺 description');
+    if (!fm.metadata?.version || !/^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(String(fm.metadata.version).trim())) problems.push('frontmatter 缺合法 metadata.version（语义化版本，如 "1.1.0"）');
     if (fm.name && fm.name.trim() !== name) problems.push(`name "${fm.name}" 与目录名 "${name}" 不一致`);
     if (problems.length > 0) {
       fail(group, `skills/${name}`, problems.join('；'));
     } else {
       pass(group, `skills/${name}`, `SKILL.md 齐备（name=${name}，description ${fm.description.length} 字）`);
+    }
+    if (SKILL_ARGUMENT_HINT_MANIFEST.includes(name)) {
+      const hintResult = validateArgumentHint(name, REPO_ROOT);
+      if (hintResult.ok) pass(group, `skills/${name} argument-hint`, hintResult.hint);
+      else fail(group, `skills/${name} argument-hint`, hintResult.errors.join('；'));
     }
   }
   return group;
@@ -230,10 +249,9 @@ function checkJunctions() {
     return group;
   }
 
-  const distRoots = ['.agents', '.claude', '.qoder', '.trae'];
   for (const name of skillNames) {
     const expected = path.join(REPO_ROOT, 'skills', name);
-    for (const root of distRoots) {
+    for (const root of DIST_ROOTS) {
       const linkPath = path.join(REPO_ROOT, root, 'skills', name);
       const checkName = `${root}/skills/${name}`;
       if (!fs.existsSync(linkPath)) {

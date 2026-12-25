@@ -183,7 +183,7 @@ function finishHcDetection(hcPath, source) {
 
 /**
  * HC_TERMINAL_ID 状态：区分 unset / empty / whitespace / 非空。
- * 空串与纯空白按「空」处理（与 skills/hc-template-creator 的 inHc 实现一致）。
+ * 空串与纯空白按「空」处理（与 skills/hc-helper 的 inHc 实现一致）。
  */
 function detectTerminalId(env) {
   const key = 'HC_TERMINAL_ID';

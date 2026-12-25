@@ -1,6 +1,6 @@
 # 资产编写规约：skill、template 与 app 资产
 
-> 事实来源：[事实底稿 hc-cli-facts-2026-12-16](_sources/hc-cli-facts-2026-12-16.md)、[template-spec.md](../skills/hc-template-creator/references/template-spec.md)、[validation-rules.md](../skills/hc-template-creator/references/validation-rules.md)
+> 事实来源：[事实底稿 hc-cli-facts-2026-12-16](_sources/hc-cli-facts-2026-12-16.md)、[template-spec.md](../skills/hc-helper/references/template-spec.md)、[validation-rules.md](../skills/hc-helper/references/validation-rules.md)
 > 观测日期：2026-12-16 ｜ hc 版本：`hc 0.1.23` ｜ 平台：Windows 11 Pro 10.0.26300
 > 相关页：[命令速查](cli-reference.md) ｜ [环境检测](environment-detection.md) ｜ [派发 SOP](orchestration-sop.md) ｜ [决策记录](decisions.md) ｜ [索引](index.md)
 
@@ -23,7 +23,7 @@ skills/<name>/
 └── evals/            # 评测用例
 ```
 
-2026-12-16 实测的 `skills/hc-template-creator/` 实际内容：
+2026-12-16 实测的 `skills/hc-template-creator/` 实际内容（2026-12-24 已并入 `skills/hc-helper/`，历史记录保留）：
 
 ```
 skills/hc-template-creator/
@@ -38,7 +38,7 @@ skills/hc-template-creator/
 
 目录名 kebab-case；`references/` `scripts/` `tests/` `fixtures/` `evals/` 为可选子目录，按需建。
 
-2026-12-16 决策：`hc-template-creator` 的 `evals/` 只存评测用例；每轮产物写入仓库根目录下的 `.skill-iteration/`，由 Git 忽略。具体路径见 [Skill 的行为评测说明](../skills/hc-template-creator/SKILL.md#维护行为评测)。
+2026-12-16 决策：`hc-template-creator` 的 `evals/` 只存评测用例；每轮产物写入仓库根目录下的 `.skill-iteration/`，由 Git 忽略。原创建器已并入 `skills/hc-helper/`；2026-12-16 的评测说明随旧目录移除，用例仍在 `skills/hc-helper/evals/evals.json`。
 
 ### 1.2 frontmatter
 
@@ -49,8 +49,9 @@ skills/hc-template-creator/
 | `name` | 是 | skill 名，与目录名一致，kebab-case |
 | `description` | 是 | 何时使用；须含触发短语（如「用户说「创建 hc template」时使用」） |
 | `compatibility` | 否 | 依赖与环境要求（如「Node.js 22+；HC 识别需要 Herdr 会话和 hc CLI」） |
+| `metadata.version` | 是 | 语义化版本，如 `"1.1.0"`；改变 Skill 路由、门禁或外部行为时递增。**不放顶层**：agentskills 规范顶层仅 `name`/`description`/`license`/`compatibility`/`metadata`/`allowed-tools`，顶层 `version` 在 claude.ai/API 打包报错、Claude Code 静默忽略（2026-12-24 实查） |
 
-2026-12-16 实测 `skills/hc-template-creator/SKILL.md` 的 frontmatter：
+2026-12-16 实测 `skills/hc-template-creator/SKILL.md` 的 frontmatter（旧目录已并入 `skills/hc-helper/`，以下为历史记录）：
 
 ```yaml
 ---
@@ -85,8 +86,8 @@ test('blank HC variable skips CLI probe', () => {
 runner：
 
 ```powershell
-node skills/hc-template-creator/scripts/fixture-test.mjs
-node --test skills/hc-template-creator/tests/environment.test.mjs
+node skills/hc-helper/scripts/fixture-test.mjs
+node --test skills/hc-helper/tests/environment.test.mjs
 ```
 
 2026-12-16 实测：`node scripts/fixture-test.mjs` ⇒ **17 用例，16 通过、1 跳过**
@@ -139,31 +140,18 @@ node --test skills/hc-template-creator/tests/environment.test.mjs
 
 ### 2.1 唯一真源
 
-**`skills/` 是 skill 的唯一真源。** `.agents/` `.claude/` `.qoder/` `.trae/` 四个宿主目录下的同名目录是**指向 `skills/<name>/` 的 Windows junction**，不含独立内容。
+**`skills/` 是 skill 的唯一真源。** 2026-12-16 停用 Trae 分发后，只在 `.agents/`、`.claude/`、`.qoder/` 下建立**指向 `skills/<name>/` 的 Windows junction**，不存独立副本。旧四路方案见[决策记录](decisions.md)。
 
 ```
 skills/<name>/                 ← 真源
 .agents/skills/<name>/         ← junction → skills/<name>
 .claude/skills/<name>/         ← junction → skills/<name>
 .qoder/skills/<name>/          ← junction → skills/<name>
-.trae/skills/<name>/           ← junction → skills/<name>
 ```
 
-为什么用 junction：宿主各自去 `.claude/skills/`、`.qoder/skills/` 等目录找 skill，junction 让它们看到同一份文件，改一处即处处生效。
+宿主从各自的分发入口发现 Skill；junction 让它们读取同一份真源，不必别处同步修改。
 
-`.gitignore` 已按此约定排除四个分发目录（2026-12-16 实测）：
-
-```
-# >>> 分发 junction >>>
-# skills/ 是 skill 唯一真源；.agents/.claude/.qoder/.trae 下同名目录是指向它的
-# Windows junction。git 会跟随 junction 展开，导致同一份内容重复入库，
-# 故四个分发目录一律不入库，改由 scripts/validate-all.mjs 校验其存在与指向。
-/.agents/skills/
-/.claude/skills/
-/.qoder/skills/
-/.trae/skills/
-# <<< 分发 junction <<<
-```
+`.gitignore` 排除这三个分发目录，`scripts/validate-all.mjs` 校验链接存在且指向正确。
 
 ### 2.2 新增一个 skill 的完整步骤
 
@@ -173,11 +161,10 @@ New-Item -ItemType Directory -Force "E:\project\hc-tookits\skills\<name>"
 
 # 2. 写 SKILL.md（frontmatter: name / description [/ compatibility]）与子目录
 
-# 3. 建四个分发 junction（cmd 的 mklink /J 是建 junction，不是 symlink）
+# 3. 建三个分发 junction（cmd 的 mklink /J 是建 junction，不是 symlink）
 cmd /c mklink /J "E:\project\hc-tookits\.agents\skills\<name>" "E:\project\hc-tookits\skills\<name>"
 cmd /c mklink /J "E:\project\hc-tookits\.claude\skills\<name>" "E:\project\hc-tookits\skills\<name>"
 cmd /c mklink /J "E:\project\hc-tookits\.qoder\skills\<name>"  "E:\project\hc-tookits\skills\<name>"
-cmd /c mklink /J "E:\project\hc-tookits\.trae\skills\<name>"  "E:\project\hc-tookits\skills\<name>"
 
 # 4. 登记 skills-lock.json
 # 5. 校验
@@ -197,9 +184,9 @@ node E:\project\hc-tookits\scripts\validate-all.mjs
 ```json
 {
   "skills": {
-    "hc-template-creator": {
-      "computedHash": "e0c860f73408d8883deeb13e8cd4f414fa534de7e5728c4320028248016b5d30",
-      "source": "./skills/hc-template-creator",
+    "hc-helper": {
+      "computedHash": "bd78aa73d5bdf5a8a88a236a4253d872525c7cb7676c05e7cc2ec41a5ec9e58e",
+      "source": "./skills/hc-helper",
       "sourceType": "local"
     }
   },
@@ -322,7 +309,7 @@ hc get <t> --json | ConvertFrom-Json | Select-Object -ExpandProperty first_messa
 | `~/.config/herdr-core/templates/` | 手册声明的位置；2026-12-16 实测本机**不存在** |
 
 ⚠️ **本地差异**：Windows 上真实位置是 `%APPDATA%\herdr-core\templates\`。
-判定逻辑（`skills/hc-template-creator/scripts/detect-environment.mjs` 现实现）：
+判定逻辑（`skills/hc-helper/scripts/detect-environment.mjs` 现实现）：
 
 ```js
 const base = env.XDG_CONFIG_HOME?.trim() ? env.XDG_CONFIG_HOME
@@ -337,7 +324,7 @@ return base && path.isAbsolute(base) ? path.join(base, 'herdr-core', 'templates'
 
 ```powershell
 node scripts/detect-env.mjs
-node skills/hc-template-creator/scripts/detect-environment.mjs
+node skills/hc-helper/scripts/detect-environment.mjs
 ```
 
 **导出命令**（仓库级脚本，2026-12-16 已落盘 `scripts/export-assets.mjs`）：
@@ -377,10 +364,10 @@ node scripts/export-assets.mjs templates --write
 
 ```powershell
 # 预览（不写盘）
-node skills/hc-template-creator/scripts/create-template.mjs --config <配置.json> --out-dir "%APPDATA%\herdr-core\templates"
+node skills/hc-helper/scripts/create-template.mjs --config <配置.json> --out-dir "%APPDATA%\herdr-core\templates"
 
 # 落盘
-node skills/hc-template-creator/scripts/create-template.mjs --config <配置.json> --out-dir "%APPDATA%\herdr-core\templates" --write
+node skills/hc-helper/scripts/create-template.mjs --config <配置.json> --out-dir "%APPDATA%\herdr-core\templates" --write
 ```
 
 生成器侧的「不加 `--write`」等价于 dry-run：此时只打印预览，返回 `status: "preview"`。
@@ -510,7 +497,7 @@ node scripts/export-assets.mjs app --write
 | 检查项 | 判定 |
 |---|---|
 | **skill frontmatter** | 每个 `skills/<name>/SKILL.md` 有合法 frontmatter；`name` 存在、kebab-case、与目录名一致；`description` 非空 |
-| **分发 junction 存在性与指向正确** | `.agents/` `.claude/` `.qoder/` `.trae/` 下 `skills/<name>` 存在，且是 junction（reparse point）指向 `skills/<name>`；指向错或退化为真实目录即报错 |
+| **分发 junction 存在性与指向正确** | 校验 [§2.1](#21-唯一真源) 列出的三个宿主：`skills/<name>` 须为指向真源的 junction（reparse point）；指向错或退化为真实目录即报错 |
 | **template 字段 schema** | `templates/*.md` 头部逐行 `key: value`，字段在允许集内，无重复、无未知；`ready` 仅 `quiet`；`paste_gap_ms` 非负整数；正文非空；`command` 存在；并与 HC 实际模板目录做内容比对（不一致报 WARN，不报 FAIL） |
 | **app JSON 可解析** | `app/` 下所有 `.json` 递归 `JSON.parse`；任一解析失败即 FAIL |
 | **wiki 链接与 index 完整性** | `wiki/` 内 Markdown 相对链接的目标文件存在；`wiki/index.md` 列出所有页面 |
@@ -520,12 +507,10 @@ node scripts/export-assets.mjs app --write
 
 - **Windows junction 的 `fs.lstatSync(p).isSymbolicLink()` 返回 true**，可用它判链接。
 - 判「指向是否正确」要用 `fs.realpathSync` 后**大小写不敏感**比较。
-- git 会跟随 junction 展开，所以四个分发目录整体进 `.gitignore`，由本脚本校验存在性与指向，**不交给 git**。
+- git 会跟随 junction 展开，所以分发目录由 `.gitignore` 排除，由本脚本校验存在性与指向。
 - 改动 skill 后须同步更新 `skills-lock.json` 的 `computedHash`——锁文件记的是安装时刻的源目录树哈希，改了源没重装就会失配。
 
 不做的检查：HC 识别、实际启动、外部机器连通性——那些属于运行时验证，按 §1.6 分级验证走。
-
-`.gitignore` 已写明四个分发目录由本脚本校验：「故四个分发目录一律不入库，改由 `scripts/validate-all.mjs` 校验其存在与指向。」
 
 ---
 

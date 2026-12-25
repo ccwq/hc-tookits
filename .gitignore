@@ -12,13 +12,12 @@
 /.project-self-memory/
 
 # >>> 分发 junction >>>
-# skills/ 是 skill 唯一真源；.agents/.claude/.qoder/.trae 下同名目录是指向它的
+# skills/ 是 skill 唯一真源；.agents/.claude/.qoder 下同名目录是指向它的
 # Windows junction。git 会跟随 junction 展开，导致同一份内容重复入库，
-# 故四个分发目录一律不入库，改由 scripts/validate-all.mjs 校验其存在与指向。
+# 故分发目录一律不入库，改由 scripts/validate-all.mjs 校验其存在与指向。
 /.agents/skills/
 /.claude/skills/
 /.qoder/skills/
-/.trae/skills/
 # <<< 分发 junction <<<
 
 # >>> Node 运行时 >>>

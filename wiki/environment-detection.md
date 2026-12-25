@@ -40,7 +40,7 @@
 | 存在但值为空串 `""` | 空 | 存在性检查会漏掉，必须查值 |
 | 存在但只有空白字符（如 `" "`、`"\t"`） | 空 | 必须 `trim()` 后再判长度 |
 
-判定必须用 **trim 后非空** 语义，与项目内 `skills/hc-template-creator/scripts/detect-environment.mjs` 的实现一致：
+判定必须用 **trim 后非空** 语义，与项目内 `skills/hc-helper/scripts/detect-environment.mjs` 的实现一致：
 
 ```js
 export const inHc = (env = process.env) => Boolean(env.HC_TERMINAL_ID?.trim());
@@ -311,7 +311,7 @@ claude.exe: NOT FOUND -> 降级 A
 
 > 同时 `%APPDATA%\herdr-core\config.toml` 在本机**也不存在**；因此走默认值：`wait_timeout=180`、`draft_wait=60`、notes 开启。
 
-**判定逻辑**（与项目内 `skills/hc-template-creator/scripts/detect-environment.mjs` 现实现一致）：
+**判定逻辑**（与项目内 `skills/hc-helper/scripts/detect-environment.mjs` 现实现一致）：
 
 ```js
 const base = env.XDG_CONFIG_HOME?.trim() ? env.XDG_CONFIG_HOME

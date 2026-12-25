@@ -14,7 +14,7 @@ function fixture(t) {
   const target = path.join(temp, 'herdr-core', 'templates');
   fs.mkdirSync(source, { recursive: true });
   fs.mkdirSync(target, { recursive: true });
-  fs.writeFileSync(path.join(source, 'pi.md'), 'repository');
+  fs.writeFileSync(path.join(source, 'pi.md'), '---\ncommand: pi\n---\nrepository\n');
   fs.writeFileSync(path.join(source, 'README.md'), 'docs');
   fs.writeFileSync(path.join(target, 'pi.md'), 'old');
   fs.writeFileSync(path.join(target, 'only.md'), 'keep in backup');
@@ -62,6 +62,18 @@ test('restores original directory if link creation fails', (t) => {
   assert.equal(fs.readFileSync(path.join(options.target, 'pi.md'), 'utf8'), 'old');
   assert.equal(fs.readdirSync(path.join(options.root, '.backup')).length, 1);
   assert.deepEqual(fs.readdirSync(path.dirname(options.target)), ['templates']);
+});
+
+// Given 源目录包含未知头部字段；When 尝试写入系统模板目录；Then 在创建备份或目录链接前拒绝整次导出。
+test('rejects invalid source templates before linking', (t) => {
+  const options = fixture(t);
+  fs.writeFileSync(path.join(options.source, 'bad.md'), '---\nname: bad\ncommand: claude\n---\n非法模板\n');
+  assert.throws(
+    () => syncTemplates({ ...options, write: true }),
+    /模板静态校验失败/,
+  );
+  assert.equal(fs.lstatSync(options.target).isDirectory(), true);
+  assert.equal(fs.existsSync(path.join(options.root, '.backup')), false);
 });
 
 // Given 备份路径已被普通文件占用；When 尝试切换；Then 原系统目录保持不变。

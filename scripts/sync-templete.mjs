@@ -4,7 +4,8 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { templateDir } from '../skills/hc-template-creator/scripts/detect-environment.mjs';
+import { templateDir } from '../skills/hc-helper/scripts/detect-environment.mjs';
+import { parseTemplate } from '../skills/hc-helper/scripts/validate-template.mjs';
 
 const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const linkType = process.platform === 'win32' ? 'junction' : 'dir';
@@ -56,6 +57,17 @@ function readPlan(source, target) {
     backupOnly: (entries ?? []).filter(([name]) => !sourceEntries.has(name)).map(([name]) => name),
     different: (entries ?? []).filter(([name, value]) => sourceEntries.has(name) && value !== sourceEntries.get(name)).map(([name]) => name),
   };
+}
+
+function validateSourceTemplates(source) {
+  const failures = [];
+  for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.md') || entry.name.toLowerCase() === 'readme.md') continue;
+    const file = path.join(source, entry.name);
+    const result = parseTemplate(fs.readFileSync(file, 'utf8'), path.basename(entry.name, '.md'));
+    if (result.errors.length) failures.push(`${entry.name}: ${result.errors.join('；')}`);
+  }
+  if (failures.length) throw new Error(`模板静态校验失败：${failures.join('；')}`);
 }
 
 function backupDirectory(root, source, target) {
@@ -128,6 +140,7 @@ export function syncTemplates({ root = REPO_ROOT, target = templateDir(), write 
   const source = realDirectory(path.join(root, 'templates'));
   target = path.join(realDirectory(path.dirname(target)), path.basename(target));
   if (inside(source, target) || inside(target, source)) throw new Error('源与目标目录不能相同或互相包含。');
+  validateSourceTemplates(source);
 
   const run = () => {
     const { alreadyLinked, entries, backupOnly, different } = readPlan(source, target);

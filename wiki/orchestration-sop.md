@@ -25,9 +25,11 @@
 逐项勾选，**任一项未过不得进入派发**。
 
 - [ ] **环境检测通过**：`hc --version` 成功、`hc server status --json` required 字段齐备、`HC_TERMINAL_ID` trim 后非空。详见 [environment-detection](environment-detection.md) §1。
-- [ ] **模板是否已有可用**：**先 `hc templates --json`**，核对同名模板的 `command` 与模型是否符合预期。需要提示候选和适用性时，参见 [`/hc-tpl`](../skills/hc-tpl/SKILL.md)（2026-12-16 确认，不改变本清单）。
-  - 有同名模板 → 直接用它，不要手工拼命令。
-  - 无同名模板 → 手工拼 `hc run --bg --name ... -- <CLI> <参数>`，以该 CLI 支持的参数**显式指定模型**，不擅换、不继承默认。
+- [ ] **模板路由**（2026-12-24 确认）：Agent 派发统一进入 [`hc-helper`](../skills/hc-helper/SKILL.md) 的模板路由；按[选型规则](../skills/hc-helper/references/template-selection.md)查目标 Core 的实际识别结果，核对 `command`、模型和权限。本机用 `hc templates --json`。
+  - 唯一恰当且已核实 → 直接使用该模板。
+  - 多个候选 → 列出差异并询问选择，选择前不启动。
+  - 没有恰当候选 → 询问使用哪个；没有现成模板名时进入 `hc-helper` 的模板创建子路由，不擅自替换或手工拼命令。
+  - `-r` / `--router-tpl` 是 `hc-helper` 的路由参数；提示词按 `hc run <template> "<task>"` 的位置参数传入。
 - [ ] **命名**：`--name` 为 1–32 字符，字符集 `a-z0-9-_`。命名对**人类可读**（人类只读友好），不用 `t+number` 这类裸地址。
 - [ ] **范围**：任务边界、产物形态、验收标准已写清；高风险/外部写入类任务先取得用户授权。
 - [ ] **模型指定**：命令里显式带模型参数；模型与思考强度属于 `command` 里的 CLI 参数（模板 frontmatter **没有** `model` 字段）。
