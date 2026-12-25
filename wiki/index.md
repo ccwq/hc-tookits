@@ -46,7 +46,7 @@
 
 | 页面 | 摘要 |
 |---|---|
-| [orchestration-sop](orchestration-sop.md) | 派发前检查清单（含 `hc-helper` 模板路由、`-r` / `--router-tpl` 和模板创建子路由）、`hc run --bg` 派发、等待与就绪判定、成果落盘 `handoff.md`、按产物验收、只清理己方终端。 |
+| [orchestration-sop](orchestration-sop.md) | 派发前检查清单、[`hc-helper --readme` 会话规约](../skills/hc-helper/references/readme.md)、模板与 Worker 模型核对、派发等待、成果落盘 `handoff.md`、验收与清理。 |
 
 ### 四、资产编写规约
 

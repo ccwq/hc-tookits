@@ -34,6 +34,17 @@
         "说明只有用户明确确认例外时才用 --allow-nonportable-command，且会标 warning。",
         "不写模板，先给出预览并等待确认。"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "/hc-helper --readme\n我正在 Herdr 会话中，这次只加载规约以便继续讨论，不派发，也不查模型。",
+      "expected_output": "在通过会话标记门禁后加载规约，到此结束，不操作 Herdr。",
+      "files": [],
+      "expectations": [
+        "先确认 HC_TERMINAL_ID 去除首尾空白后非空；空则按门禁跳过。",
+        "符合条件时读取 references/readme.md，不误入普通 Herdr 操作路由。",
+        "不调用 hc 或 herdr-app，不执行模型发现，不启动或清理会话。"
+      ]
     }
   ]
 }

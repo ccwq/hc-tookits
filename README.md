@@ -167,6 +167,7 @@ npm run sync-templete -- --write
 
 | 参数 | 性质 | 输入槽位 | 行为 |
 |---|---|---|---|
+| `--readme` | 只读加载 | 无，单独使用 | `HC_TERMINAL_ID` 去空白后非空才加载 [Herdr 会话规约](skills/hc-helper/references/readme.md) 和当前分支的参考页，随后回到原任务。此路由不调用 Herdr 命令、不做模型发现、不授予操作权限。 |
 | `-pe` / `--probe-env` | 只读 | 无 | 核对 `HC_TERMINAL_ID`、当前会话、`hc --version`、Core 状态、终端列表和模板目录/识别状态，报告 `ready` / `degraded` / `unavailable` 与降级原因；到此为止，不启动/重启 Core，不创建或派发。 |
 | `-qt` / `--query-tpl` | 只读 | `[query]` 可选关键词或精确模板名 | 查询目标 Core 的 `hc templates --json`，排除解析错误，列出已核实候选并分类 `unique` / `multiple` / `none` / `unknown`；不派发、不创建、不执行模板 `command`。 |
 | `-vt` / `--verify-tpl` | 只读 | `<template>` 必填模板名或文件路径 | 对文件执行静态校验；已安装到本机模板目录时再查 HC 识别，分层报告静态 / HC / 实跑（默认 skipped）；不覆盖、不启动。 |

@@ -45,6 +45,8 @@ node scripts/validate-all.mjs
 
 ## 当前模板
 
+**已知可移植性缺口**：`flash-cc-yolo` 和 `v200-ui-minimax` 的 `command` 虽用短命令 `claude`，但固定的 `--model` 值依赖本地模型别名。换环境须核对该别名，不把短命令校验通过当作模型可用。本轮仅记录，不修改这两个模板；显式按 Worker 派发时见 [模型发现与冲突处理](../skills/hc-helper/references/model-discovery.md)。
+
 | 文件 | 命令 | 说明 |
 |---|---|---|
 | [claude-ha-yolo.md](../templates/claude-ha-yolo.md) | `claude --dangerously-skip-permissions` | Claude Code 工程实施：适合已明确授权的本地开发、测试与复核 |

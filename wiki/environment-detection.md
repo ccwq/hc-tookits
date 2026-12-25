@@ -51,7 +51,7 @@ export const inHc = (env = process.env) => Boolean(env.HC_TERMINAL_ID?.trim());
 | 分支 | 条件 | 允许的能力 | 禁止的能力 |
 |---|---|---|---|
 | **herdr 可用** | `HC_TERMINAL_ID` trim 后非空 | `hc run` / `hc send` / `hc wait` / `hc attach` / `hc read` / `hc exec` / `hc file` | 无（但仍受「只清理己方终端」「子终端不得再委派」约束） |
-| **herdr 禁用** | 变量不存在 / 空串 / 纯空白 | 普通 subagent（Claude Code Agent、worker-* 等）、主代理自办 | `hc run`、`hc send`、`hc wait`、`hc attach`；不得读 `~/.claude/herdr-README.md` 后按其派发流程走 |
+| **herdr 禁用** | 变量不存在 / 空串 / 纯空白 | 普通 subagent（Claude Code Agent、worker-* 等）、主代理自办 | `hc run`、`hc send`、`hc wait`、`hc attach`；`hc-helper --readme` 会话规约加载亦跳过 |
 
 > ⚠️ 判定「为空」时，不要顺手把 `HC_TERMINAL_ID` 手动设成假值来凑合——那会让 `hc run` 产生无主终端，后续无法寻址、无法清理。
 
@@ -450,7 +450,7 @@ hc ls --all --json
 - **触发**：`hc --version` 失败 / `Get-Command hc` 为空 / 可用 agent CLI 不存在。
 - **怎么办**：
   - 用普通 subagent（Claude Code Agent、`worker-*` 系列）承接实施，或主代理自办。
-  - **不读** `~/.claude/herdr-README.md` 后按其派发流程走——那套流程依赖 `hc run`。
+  - 环境不满足时停止 Herdr 派发。`hc-helper --readme` 即使已加载也不表示环境通过。
   - 不执行任何 `hc *` 命令。
 - **交付要求不变**：拆单、验收门禁、成果落盘照常执行。
 

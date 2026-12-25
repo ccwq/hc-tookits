@@ -19,11 +19,11 @@ const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
 // 显式清单：新增需要客户端参数提示的 Skill 时在此登记。
 export const SKILL_ARGUMENT_HINT_MANIFEST = ['hc-helper'];
 
-// 规范允许的五种槽位形态：<name>、[name]、--flag、[-a|--all]、[--flag <value>]。
+// 允许的槽位形态：<name>、[name]、--flag、[--flag]、[-a|--all]、[--flag <value>]。
 const SLOT_PATTERNS = [
   /^<[a-z][a-z0-9-]*>$/,
   /^\[[a-z][a-z0-9-]*\]$/,
-  /^--[a-z][a-z0-9-]*$/,
+  /^(?:--[a-z][a-z0-9-]*|\[--[a-z][a-z0-9-]*\])$/,
   /^\[-[a-zA-Z][a-zA-Z0-9-]*\|--[a-z][a-z0-9-]*\]$/,
   /^\[--[a-z][a-z0-9-]* <[a-z][a-z0-9-]*>\]$/,
 ];
@@ -84,7 +84,7 @@ export function validateArgumentHint(skillName, repoRoot = REPO_ROOT) {
 
   for (const token of tokens) {
     if (!SLOT_PATTERNS.some((pattern) => pattern.test(token))) {
-      errors.push(`非法槽位 ${JSON.stringify(token)}（只允许 <name>、[name]、--flag、[-a|--all]、[--flag <value>]）`);
+      errors.push(`非法槽位 ${JSON.stringify(token)}（只允许 <name>、[name]、--flag、[--flag]、[-a|--all]、[--flag <value>]）`);
     }
   }
   return { ok: errors.length === 0, hint, errors };

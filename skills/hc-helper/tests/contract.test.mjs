@@ -56,7 +56,7 @@ test('argument semantics come from root README and hint stays a slot skeleton', 
   const hint = helper.match(/^argument-hint: "([^"]*)"$/m)?.[1];
   assert.equal(
     hint,
-    '[-pe|--probe-env] [--query-tpl <query>] [--verify-tpl <template>] [--create-tpl <description>] [--router-tpl <prompt>]',
+    '[--readme] [-pe|--probe-env] [--query-tpl <query>] [--verify-tpl <template>] [--create-tpl <description>] [--router-tpl <prompt>]',
   );
   assert.match(helper, /参数性质、输入槽位、只读\/写入\/派发边界、互斥和 `--` 规则以根 `README\.md`/);
   assert.doesNotMatch(helper, /\| 参数 \| 性质 \| 输入槽位 \|/);
@@ -107,6 +107,25 @@ test('template creation remains confirmed and separately verified', () => {
   assert.match(helper, /不得手工拼写或直接写入模板文件/);
   assert.match(helper, /生成文件必须再次通过 `scripts\/validate-template\.mjs`/);
   assert.match(helper, /`sync-templete --write` 导出时还会再次拒绝非法模板/);
+});
+
+// Given 单独的 --readme；When 检查路由与分支资源；Then 它先于操作门禁处理，只加载打包内的规约和必要分支，不触发模型发现或命令。
+test('readme loads bundled policies without taking an operation route', () => {
+  const start = helper.indexOf('**`--readme` 先于操作路由处理。**');
+  const end = helper.indexOf('\n\n', start);
+  const route = helper.slice(start, end);
+  assert.ok(start >= 0 && end > start && end < helper.indexOf('## 2. 验证环境'));
+  assert.match(route, /只接受单独的 `--readme`/);
+  assert.match(route, /`HC_TERMINAL_ID` 去掉首尾空白后是否非空/);
+  assert.match(route, /不调用 `hc` 或 `herdr-app`、不运行模型发现/);
+  assert.match(readme, /\| `--readme` \| 只读加载 \| 无，单独使用 \|/);
+  const policy = read('../references/readme.md');
+  for (const name of ['long-task', 'windows-claude-dispatch', 'remote-linux', 'machines']) {
+    assert.ok(policy.includes(`(${name}.md)`));
+    assert.ok(read(`../references/${name}.md`).trim());
+  }
+  assert.match(selection, /模板缺模型或与所选 Worker 不一致时先询问/);
+  assert.equal(existsSync(new URL('../../hc-readme/', import.meta.url)), false);
 });
 
 // Given 合并后的 Skill 目录；When 检查资源；Then 旧的独立 Skill 目录不存在，模板创建脚本和配置参考集中在 helper。

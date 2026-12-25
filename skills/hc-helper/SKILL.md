@@ -1,10 +1,10 @@
 ---
 name: hc-helper
-description: 操作 Herdr Core（hc）终端、后台任务、Agent 派发与通信、运行时模板路由、模板创建与验证、远端机器，以及 herdr-app 的窗口、Space、Tab、布局和 Mod。用户明确要求这些 Herdr 操作、创建 hc template，或使用 `-pe` / `-qt` / `-vt` / `-ct` / `-r` 路由参数时使用；也可手动调用。普通短命令、一般代码任务和未限定工具的普通委派不用此 Skill。
+description: 加载 Herdr 会话规约（`--readme`），或操作 Herdr Core（hc）终端、后台任务、Agent 派发与通信、运行时模板路由、模板创建与验证、远端机器，以及 herdr-app 的窗口、Space、Tab、布局和 Mod。宿主门禁要求加载规约、用户明确要求这些 Herdr 操作或使用 Skill 路由参数时使用；也可手动调用。普通短命令、一般代码任务和未限定工具的普通委派不用此 Skill。
 compatibility: Node.js 22+；HC 识别需要 Herdr 会话和 hc CLI。实际启动另需目标 Agent CLI。
-argument-hint: "[-pe|--probe-env] [--query-tpl <query>] [--verify-tpl <template>] [--create-tpl <description>] [--router-tpl <prompt>]"
+argument-hint: "[--readme] [-pe|--probe-env] [--query-tpl <query>] [--verify-tpl <template>] [--create-tpl <description>] [--router-tpl <prompt>]"
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # Herdr 操作与模板路由
@@ -12,6 +12,8 @@ metadata:
 `hc` 是 herdr-core 的 CLI，不是旧版终端复用器 `herdr`。`herdr-app` 负责窗口。此 Skill 保留单一入口，按子路由加载所需规则，不复制 `hc --skill` 的版本化手册。
 
 ## 1. 子路由入口
+
+**`--readme` 先于操作路由处理。** 只接受单独的 `--readme`，不接受其它路由或任务参数。按宿主门禁判断 `HC_TERMINAL_ID` 去掉首尾空白后是否非空；空则禁用 Herdr。非空时读取 [Herdr 会话规约](references/readme.md) 和当前分支所需的引用，再回到原任务。这条路由到此结束：不调用 `hc` 或 `herdr-app`、不运行模型发现、不启动或清理会话；后续实际操作另走原有环境检查和授权。读不到必要规约时按宿主规则降级。
 
 `-pe` / `--probe-env`、`-qt` / `--query-tpl`、`-vt` / `--verify-tpl`、`-ct` / `--create-tpl`、`-r` / `--router-tpl` 都是 **`hc-helper` 的 Skill 路由参数**，不是 `hc` 或目标 Agent CLI 的参数。参数性质、输入槽位、只读/写入/派发边界、互斥和 `--` 规则以根 `README.md` 的[「参数速查」](../../README.md#参数速查hc-helper)为单一来源；本正文不重复列参数。只解析调用开头的一个主路由选项；一次只接受一个主路由选项，多个同时出现时报用法错误，不静默覆盖；未知选项报用法，不转发给 `hc`。
 

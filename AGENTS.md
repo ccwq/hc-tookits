@@ -5,7 +5,7 @@
 ## 开工前
 
 - **项目决策、子 Agent 简报前**：必读 [wiki 索引](wiki/index.md) 与相关主题页；涉及现状，复核版本与来源。简报附 wiki 或证据链接，写明目标、范围、排除项与验收标准，不粘贴整页。例行小任务按需查页，不必通读。
-- **硬触发**：动 `hc` 前必读[环境检测](wiki/environment-detection.md)，验过再行；`HC_TERMINAL_ID` 缺失、空串或纯空白时，禁用 Herdr 特性，改由普通 subagent 或主 Agent 自办；仅在 HC 会话内按需读 `~/.claude/herdr-README.md`。改资产前必读[资产规约](wiki/asset-specs.md)。
+- **硬触发**：动 `hc` 前必读[环境检测](wiki/environment-detection.md)，验过再行；`HC_TERMINAL_ID` 缺失、空串或纯空白时，禁用 Herdr 特性，改由普通 subagent 或主 Agent 自办。符合宿主的会话规约加载条件时，先用 [`hc-helper --readme`](skills/hc-helper/SKILL.md#1-子路由入口) 加载规约。改资产前必读[资产规约](wiki/asset-specs.md)。
 - **查用法**：命令、退出码、API 查 [CLI 速查](wiki/cli-reference.md)；派发、等待、验收、清理与排障查 [派发 SOP](wiki/orchestration-sop.md)。手册以 `hc --skill`、`herdr-app --skill` 为准，wiki 记本地差异与实证，不抄手册全文。
 
 ## 真源与分发

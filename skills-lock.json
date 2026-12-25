@@ -1,10 +1,10 @@
 {
+  "version": 2,
   "skills": {
     "hc-helper": {
-      "computedHash": "565cdb697456da61304677e78d35ddedc8e3f3d0a390b9920fb56a485c29a371",
       "source": "./skills/hc-helper",
-      "sourceType": "local"
+      "sourceType": "local",
+      "computedHash": "cfd7a0e5d228508e65568d4f86dddc56de5bd631a2c5f75b7493bef7284e6ef8"
     }
-  },
-  "version": 2
+  }
 }

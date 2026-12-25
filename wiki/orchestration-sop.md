@@ -1,6 +1,6 @@
 # 派发与等待 SOP + 故障排查
 
-> **适用范围**：HC 环境检测（[environment-detection](environment-detection.md)）通过之后，如何派发 HA / 子终端、如何等待、怎么验收、怎么收尾。
+> **适用范围**：HC 环境检测（[environment-detection](environment-detection.md)）通过之后，如何派发 HA / 子终端、如何等待、怎么验收、怎么收尾。会话规约由 [`hc-helper --readme`](../skills/hc-helper/references/readme.md) 按宿主门禁加载，本页补充版本实证和排障。
 > **事实基准**：2026-12-16 实测，Windows 11 Pro 10.0.26300，`hc 0.1.23`。
 > **相关页**：[environment-detection](environment-detection.md) ｜ [cli-reference](cli-reference.md) ｜ [asset-specs](asset-specs.md) ｜ [decisions](decisions.md)
 
@@ -29,6 +29,7 @@
   - 唯一恰当且已核实 → 直接使用该模板。
   - 多个候选 → 列出差异并询问选择，选择前不启动。
   - 没有恰当候选 → 询问使用哪个；没有现成模板名时进入 `hc-helper` 的模板创建子路由，不擅自替换或手工拼命令。
+  - 按 Claude Code Worker 派发时，另走 [Worker 模型发现](../skills/hc-helper/references/model-discovery.md)；模板未指定模型或与选中 Worker 冲突时先询问，不自动改模板。
   - `-r` / `--router-tpl` 是 `hc-helper` 的路由参数；提示词按 `hc run <template> "<task>"` 的位置参数传入。
 - [ ] **命名**：`--name` 为 1–32 字符，字符集 `a-z0-9-_`。命名对**人类可读**（人类只读友好），不用 `t+number` 这类裸地址。
 - [ ] **范围**：任务边界、产物形态、验收标准已写清；高风险/外部写入类任务先取得用户授权。
