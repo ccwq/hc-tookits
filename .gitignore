@@ -37,3 +37,8 @@ Thumbs.db
 # git-up 的一次性提交计划文件
 .git-commit-plan.yml
 # <<< 本地临时产物 <<<
+
+# Git-up：Node.js 依赖与包管理日志（可通过包管理器重新生成）
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
